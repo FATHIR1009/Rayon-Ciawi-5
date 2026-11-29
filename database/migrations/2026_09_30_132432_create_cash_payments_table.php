@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('cash_payments', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
+            $table->decimal('amount', 10, 2);
+            $table->integer('week_number');
+            $table->date('payment_date');
+            $table->string('status', 10)->default('UNPAID');
             $table->timestamps();
         });
     }

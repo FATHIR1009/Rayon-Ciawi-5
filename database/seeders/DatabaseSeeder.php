@@ -2,9 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\CashPayment;
+use App\Models\InfaqPayment;
+use App\Models\Position;
+use App\Models\Schedule;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +21,106 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // 1. Admin / Pembimbing Siswa (tidak wajib punya record students)
+        User::create([
+            'username' => 'admin',
+            'password' => Hash::make('password123'),
+            'role' => 'ADMIN',
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // 2. Positions
+        $positionsData = [
+            'Ketua Rayon',
+            'Wakil Ketua',
+            'Sekretaris',
+            'Bendahara',
+            'Kedutaan Gizi',
+            'Kedutaan Kebersihan',
+            'Kedutaan Keamanan',
+            'Kedutaan Ibadah',
+            'Anggota',
+        ];
+
+        $positions = [];
+        foreach ($positionsData as $posName) {
+            $positions[$posName] = Position::create(['name' => $posName]);
+        }
+
+        // 3. Students + linked Users
+        $studentsData = [
+            ['username' => 'ahmad', 'role' => 'STUDENT', 'nis' => '12209001', 'name' => 'Ahmad Syarif', 'class' => 'XII PPLG 1', 'position' => 'Ketua Rayon'],
+            ['username' => 'siti', 'role' => 'STUDENT', 'nis' => '12209002', 'name' => 'Siti Fatimah', 'class' => 'XII PPLG 2', 'position' => 'Wakil Ketua'],
+            ['username' => 'budi', 'role' => 'STUDENT', 'nis' => '12209003', 'name' => 'Budi Setiawan', 'class' => 'XI TJKT 1', 'position' => 'Sekretaris'],
+            ['username' => 'rina', 'role' => 'TREASURER', 'nis' => '12209004', 'name' => 'Rina Herlina', 'class' => 'XI PPLG 1', 'position' => 'Bendahara'],
+            ['username' => 'fajar', 'role' => 'STUDENT', 'nis' => '12209005', 'name' => 'Fajar Hidayat', 'class' => 'XI DKV 1', 'position' => 'Kedutaan Gizi'],
+            ['username' => 'andi', 'role' => 'STUDENT', 'nis' => '12209006', 'name' => 'Andi Wijaya', 'class' => 'X PPLG 1', 'position' => 'Kedutaan Kebersihan'],
+            ['username' => 'rizky', 'role' => 'STUDENT', 'nis' => '12209007', 'name' => 'Rizky Pratama', 'class' => 'X TJKT 2', 'position' => 'Kedutaan Keamanan'],
+            ['username' => 'luqman', 'role' => 'STUDENT', 'nis' => '12209008', 'name' => 'M. Luqman', 'class' => 'XI PPLG 2', 'position' => 'Kedutaan Ibadah'],
+        ];
+
+        $students = [];
+        foreach ($studentsData as $data) {
+            $user = User::create([
+                'username' => $data['username'],
+                'password' => Hash::make('password123'),
+                'role' => $data['role'],
+            ]);
+
+            $students[] = Student::create([
+                'user_id' => $user->id,
+                'position_id' => $positions[$data['position']]->id,
+                'nis' => $data['nis'],
+                'name' => $data['name'],
+                'class' => $data['class'],
+                'avatar' => null,
+                'bio' => 'Siswa Rayon Ciawi 5',
+            ]);
+        }
+
+        // 4. Schedules & schedule_students
+        $seninRayon = Schedule::create([
+            'day' => 'Senin',
+            'task_type' => 'Piket Rayon',
+            'location_detail' => null,
+        ]);
+        $seninRayon->students()->attach([$students[0]->id, $students[1]->id]);
+
+        $selasaRayon = Schedule::create([
+            'day' => 'Selasa',
+            'task_type' => 'Piket Rayon',
+            'location_detail' => null,
+        ]);
+        $selasaRayon->students()->attach([$students[2]->id, $students[3]->id]);
+
+        $kamarMandi1 = Schedule::create([
+            'day' => 'Bulanan',
+            'task_type' => 'Kamar Mandi',
+            'location_detail' => 'Gedung A, Lantai 2, Pintu 3',
+        ]);
+        $kamarMandi1->students()->attach([$students[4]->id, $students[5]->id]);
+
+        // 5. Sample Cash & Infaq Payments
+        CashPayment::create([
+            'student_id' => $students[0]->id,
+            'amount' => 5000.00,
+            'week_number' => 1,
+            'payment_date' => now()->toDateString(),
+            'status' => 'PAID',
+        ]);
+
+        CashPayment::create([
+            'student_id' => $students[1]->id,
+            'amount' => 5000.00,
+            'week_number' => 1,
+            'payment_date' => now()->toDateString(),
+            'status' => 'UNPAID',
+        ]);
+
+        InfaqPayment::create([
+            'student_id' => $students[0]->id,
+            'amount_berbagi' => 2000.00,
+            'amount_masjid' => 3000.00,
+            'payment_date' => now()->toDateString(),
         ]);
     }
 }

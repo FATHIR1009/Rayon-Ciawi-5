@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('schedules', function (Blueprint $table) {
             $table->id();
+            $table->string('day', 20);
+            $table->string('task_type', 50);
+            $table->string('location_detail', 100)->nullable();
             $table->timestamps();
         });
     }
