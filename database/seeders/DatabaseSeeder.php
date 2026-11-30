@@ -59,6 +59,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         $students = [];
+        $users = [];
         foreach ($studentsData as $data) {
             $user = User::create([
                 'username' => $data['username'],
@@ -66,11 +67,13 @@ class DatabaseSeeder extends Seeder
                 'role' => $data['role'],
             ]);
 
+            $users[] = $user;
+
             $students[] = Student::create([
                 'user_id' => $user->id,
                 'position_id' => $positions[$data['position']]->id,
                 'nis' => $data['nis'],
-                'name' => $data['name'],
+            'name' => $data['name'],
                 'class' => $data['class'],
                 'avatar' => null,
                 'bio' => 'Siswa Rayon Ciawi 5',
@@ -99,28 +102,61 @@ class DatabaseSeeder extends Seeder
         ]);
         $kamarMandi1->students()->attach([$students[4]->id, $students[5]->id]);
 
-        // 5. Sample Cash & Infaq Payments
-        CashPayment::create([
-            'student_id' => $students[0]->id,
-            'amount' => 5000.00,
-            'week_number' => 1,
-            'payment_date' => now()->toDateString(),
-            'status' => 'PAID',
-        ]);
+        // 5. Sample Cash & Infaq Payments (recorded_by = Bendahara / Rina)
+        $treasurerId = $users[3]->id;
 
-        CashPayment::create([
-            'student_id' => $students[1]->id,
-            'amount' => 5000.00,
-            'week_number' => 1,
-            'payment_date' => now()->toDateString(),
-            'status' => 'UNPAID',
-        ]);
+        $cashPayments = [
+            // Minggu 1 - 5 Oktober 2026
+            ['student' => 0, 'week' => 1, 'date' => '2026-10-05', 'status' => 'PAID'],
+            ['student' => 1, 'week' => 1, 'date' => '2026-10-05', 'status' => 'PAID'],
+            ['student' => 2, 'week' => 1, 'date' => '2026-10-05', 'status' => 'PAID'],
+            ['student' => 3, 'week' => 1, 'date' => '2026-10-05', 'status' => 'PAID'],
+            ['student' => 4, 'week' => 1, 'date' => '2026-10-05', 'status' => 'PAID'],
+            ['student' => 5, 'week' => 1, 'date' => '2026-10-05', 'status' => 'UNPAID'],
 
-        InfaqPayment::create([
-            'student_id' => $students[0]->id,
-            'amount_berbagi' => 2000.00,
-            'amount_masjid' => 3000.00,
-            'payment_date' => now()->toDateString(),
-        ]);
+            // Minggu 2 - 12 Oktober 2026
+            ['student' => 0, 'week' => 2, 'date' => '2026-10-12', 'status' => 'PAID'],
+            ['student' => 1, 'week' => 2, 'date' => '2026-10-12', 'status' => 'PAID'],
+            ['student' => 2, 'week' => 2, 'date' => '2026-10-12', 'status' => 'UNPAID'],
+            ['student' => 3, 'week' => 2, 'date' => '2026-10-12', 'status' => 'PAID'],
+            ['student' => 4, 'week' => 2, 'date' => '2026-10-12', 'status' => 'UNPAID'],
+
+            // Minggu 3 - 19 Oktober 2026
+            ['student' => 0, 'week' => 3, 'date' => '2026-10-19', 'status' => 'PAID'],
+            ['student' => 1, 'week' => 3, 'date' => '2026-10-19', 'status' => 'UNPAID'],
+            ['student' => 2, 'week' => 3, 'date' => '2026-10-19', 'status' => 'UNPAID'],
+            ['student' => 3, 'week' => 3, 'date' => '2026-10-19', 'status' => 'PAID'],
+            ['student' => 5, 'week' => 3, 'date' => '2026-10-19', 'status' => 'UNPAID'],
+        ];
+
+        foreach ($cashPayments as $payment) {
+            CashPayment::create([
+                'student_id' => $students[$payment['student']]->id,
+                'recorded_by' => $treasurerId,
+                'amount' => 5000.00,
+                'week_number' => $payment['week'],
+                'payment_date' => $payment['date'],
+                'status' => $payment['status'],
+            ]);
+        }
+
+        $infaqPayments = [
+            ['student' => 0, 'date' => '2026-10-02', 'berbagi' => 2000.00, 'masjid' => 3000.00],
+            ['student' => 1, 'date' => '2026-10-02', 'berbagi' => 2000.00, 'masjid' => 2000.00],
+            ['student' => 2, 'date' => '2026-10-02', 'berbagi' => 0.00, 'masjid' => 5000.00],
+            ['student' => 3, 'date' => '2026-10-09', 'berbagi' => 3000.00, 'masjid' => 3000.00],
+            ['student' => 4, 'date' => '2026-10-09', 'berbagi' => 2000.00, 'masjid' => 0.00],
+            ['student' => 0, 'date' => '2026-10-16', 'berbagi' => 2500.00, 'masjid' => 2500.00],
+        ];
+
+        foreach ($infaqPayments as $payment) {
+            InfaqPayment::create([
+                'student_id' => $students[$payment['student']]->id,
+                'recorded_by' => $treasurerId,
+                'amount_berbagi' => $payment['berbagi'],
+                'amount_masjid' => $payment['masjid'],
+                'payment_date' => $payment['date'],
+            ]);
+        }
     }
 }

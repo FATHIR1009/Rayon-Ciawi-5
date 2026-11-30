@@ -14,11 +14,15 @@ return new class extends Migration
         Schema::create('cash_payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
+            $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->decimal('amount', 10, 2);
             $table->integer('week_number');
             $table->date('payment_date');
-            $table->string('status', 10)->default('UNPAID');
+            $table->enum('status', ['PAID', 'UNPAID'])->default('UNPAID');
             $table->timestamps();
+
+            // Satu siswa hanya boleh punya satu catatan per minggu.
+            $table->unique(['student_id', 'week_number']);
         });
     }
 

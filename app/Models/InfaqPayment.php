@@ -9,6 +9,7 @@ class InfaqPayment extends Model
 {
     protected $fillable = [
         'student_id',
+        'recorded_by',
         'amount_berbagi',
         'amount_masjid',
         'payment_date',
@@ -26,5 +27,10 @@ class InfaqPayment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function recordedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 }
