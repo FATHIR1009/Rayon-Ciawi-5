@@ -94,7 +94,7 @@
                     });
                     
                     return [
-                        'name' => $found ? $found->name : 'Nama Belum Diisi',
+                    'name' => $found ? $found->name : 'Nama Belum Diisi',
                         'position' => $positionName
                     ];
                 };

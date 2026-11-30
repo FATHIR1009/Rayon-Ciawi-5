@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\Student;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class LoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeUser(string $role, ?string $username = null): User
+    {
+        return User::create([
+            'username' => $username ?? strtolower($role).'user',
+            'password' => 'password123',
+            'role' => $role,
+        ]);
+    }
+
+    public function test_login_page_can_be_rendered(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Login Rayon Ciawi 5')
+            ->assertSee('Username / NIS');
+    }
+
+    public function test_admin_can_login_with_username(): void
+    {
+        $admin = $this->makeUser(User::ROLE_ADMIN, 'admin');
+
+        $response = $this->post('/login', [
+            'login' => 'admin',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_treasurer_can_login_with_username(): void
+    {
+        $treasurer = $this->makeUser(User::ROLE_TREASURER, 'rina');
+
+        $response = $this->post('/login', [
+            'login' => 'rina',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('treasurer.dashboard'));
+        $this->assertAuthenticatedAs($treasurer);
+    }
+
+    public function test_student_can_login_with_nis(): void
+    {
+        $user = $this->makeUser(User::ROLE_STUDENT, 'ahmad');
+
+        Student::create([
+            'user_id' => $user->id,
+            'nis' => '12209001',
+            'name' => 'Ahmad Syarif',
+            'class' => 'XII PPLG 1',
+        ]);
+
+        $response = $this->post('/login', [
+            'login' => '12209001',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('student.dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_fails_with_wrong_password(): void
+    {
+        $this->makeUser(User::ROLE_ADMIN, 'admin');
+
+        $response = $this->from('/login')->post('/login', [
+            'login' => 'admin',
+            'password' => 'password-salah',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('login');
+        $this->assertGuest();
+    }
+
+    public function test_authenticated_user_is_redirected_away_from_login_page(): void
+    {
+        $admin = $this->makeUser(User::ROLE_ADMIN, 'admin');
+
+        $this->actingAs($admin)
+            ->get('/login')
+            ->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_user_can_logout(): void
+    {
+        $admin = $this->makeUser(User::ROLE_ADMIN, 'admin');
+
+        $response = $this->actingAs($admin)->post('/logout');
+
+        $response->assertRedirect(route('home'));
+        $this->assertGuest();
+    }
+}
