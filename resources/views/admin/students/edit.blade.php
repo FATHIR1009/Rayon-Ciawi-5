@@ -1,0 +1,21 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Edit Siswa')
+@section('heading', 'Edit Siswa')
+@section('subheading', 'Perbarui data siswa. NIS dan username login tidak berubah.')
+
+@section('content')
+    <div class="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+        <form method="POST" action="{{ route('admin.students.update', $student) }}">
+            @csrf
+            @method('PUT')
+
+            @include('admin.students._form')
+
+            <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-[#E2E8F0] pt-5">
+                <a href="{{ route('admin.students.index') }}" class="rounded-lg border border-[#E2E8F0] px-4 py-2 text-[12px] font-semibold text-[#6B7C96] transition hover:text-[#1E2B49]">Batal</a>
+                <button type="submit" class="rounded-lg bg-[#E8863A] px-5 py-2 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+@endsection

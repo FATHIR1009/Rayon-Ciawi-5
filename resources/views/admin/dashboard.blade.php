@@ -38,7 +38,8 @@
                 <h2 class="text-[14px] font-bold text-[#1E2B49]">Data Siswa Terbaru</h2>
                 <p class="mt-0.5 text-[11px] text-[#6B7C96]">5 siswa yang terakhir ditambahkan</p>
             </div>
-            <span class="rounded-md bg-[#E8863A] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white">Read only</span>
+            <a href="{{ route('admin.students.index') }}"
+               class="rounded-md bg-[#E8863A] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white transition hover:bg-[#d9772e]">Kelola Data</a>
         </div>
 
         <div class="overflow-x-auto">
