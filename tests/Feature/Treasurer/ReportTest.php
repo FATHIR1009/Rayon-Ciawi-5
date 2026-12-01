@@ -46,7 +46,7 @@ class ReportTest extends TestCase
             ->assertSee('Ahmad Syarif');
     }
 
-    public function test_treasurer_can_export_report_as_csv(): void
+    public function test_treasurer_can_export_report_as_xlsx(): void
     {
         $student = Student::factory()->create([
             'name' => 'Siti Fatimah',
@@ -62,12 +62,42 @@ class ReportTest extends TestCase
             ->get(route('treasurer.reports.export'));
 
         $response->assertOk();
-        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $response->assertHeader(
+            'content-type',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        $this->assertStringContainsString('.xlsx', (string) $response->headers->get('content-disposition'));
 
-        $csv = $response->streamedContent();
+        // An XLSX file is a ZIP archive, so it must start with the PK signature.
+        $this->assertStringStartsWith('PK', $response->streamedContent());
+    }
 
-        $this->assertStringContainsString('12209002', $csv);
-        $this->assertStringContainsString('Siti Fatimah', $csv);
+    public function test_report_can_filter_by_transaction_type(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+
+        CashPayment::factory()->create([
+            'student_id' => $student->id,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.reports.index', ['type' => 'infaq']))
+            ->assertOk()
+            ->assertSee('Infaq Berbagi')
+            ->assertDontSee('Kas Lunas');
+    }
+
+    public function test_report_can_search_students(): void
+    {
+        Student::factory()->create(['name' => 'Ahmad Syarif']);
+        Student::factory()->create(['name' => 'Budi Santoso']);
+
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.reports.index', ['q' => 'Budi']))
+            ->assertOk()
+            ->assertSee('Budi Santoso')
+            ->assertDontSee('Ahmad Syarif');
     }
 
     public function test_student_cannot_view_report(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Treasurer;
 
+use App\Exports\FinanceReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\CashPayment;
 use App\Models\InfaqPayment;
@@ -21,7 +22,7 @@ class ReportController extends Controller
     {
         $filters = $this->filters($request);
 
-        $students = $this->reportQuery($filters['from'], $filters['to'], $filters['class'])
+        $students = $this->reportQuery($filters)
             ->paginate(15)
             ->withQueryString();
 
@@ -34,63 +35,38 @@ class ReportController extends Controller
     }
 
     /**
-     * Export the recap as a CSV file.
+     * Export the recap as an XLSX file.
      */
     public function export(Request $request): StreamedResponse
     {
         $filters = $this->filters($request);
 
-        $students = $this->reportQuery($filters['from'], $filters['to'], $filters['class'])->get();
+        $students = $this->reportQuery($filters)->get();
 
-        $filename = 'rekap-keuangan-'.$filters['from'].'-sd-'.$filters['to'].'.csv';
+        $filename = 'rekap-keuangan-'.$filters['from'].'-sd-'.$filters['to'].'.xlsx';
 
-        return response()->streamDownload(function () use ($students) {
-            $handle = fopen('php://output', 'w');
-
-            // BOM agar Excel membaca karakter dengan benar.
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            fputcsv($handle, [
-                'NIS',
-                'Nama',
-                'Kelas',
-                'Jabatan',
-                'Kas Lunas',
-                'Kas Tunggakan',
-                'Minggu Lunas',
-                'Infaq Berbagi',
-                'Infaq Masjid',
-                'Total Infaq',
-            ]);
-
-            foreach ($students as $student) {
-                fputcsv($handle, [
-                    $student->nis,
-                    $student->name,
-                    $student->class,
-                    $student->position?->name ?? '-',
-                    (float) $student->cash_paid,
-                    (float) $student->cash_unpaid,
-                    (int) $student->weeks_paid,
-                    (float) $student->infaq_berbagi,
-                    (float) $student->infaq_masjid,
-                    (float) $student->infaq_berbagi + (float) $student->infaq_masjid,
-                ]);
-            }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return (new FinanceReportExport($students, $filters['type']))->download($filename);
     }
 
     /**
      * Normalize the request filters.
      *
-     * @return array{from: string, to: string, class: string}
+     * @return array{from: string, to: string, class: string, type: string, q: string}
      */
     private function filters(Request $request): array
     {
+        $types = [
+            FinanceReportExport::TYPE_ALL,
+            FinanceReportExport::TYPE_KAS,
+            FinanceReportExport::TYPE_INFAQ,
+        ];
+
+        $type = (string) $request->query('type', FinanceReportExport::TYPE_ALL);
+
+        if (! in_array($type, $types, true)) {
+            $type = FinanceReportExport::TYPE_ALL;
+        }
+
         return [
             'from' => $request->filled('from')
                 ? (string) $request->query('from')
@@ -99,39 +75,53 @@ class ReportController extends Controller
                 ? (string) $request->query('to')
                 : now()->toDateString(),
             'class' => trim((string) $request->query('class')),
+            'type' => $type,
+            'q' => trim((string) $request->query('q')),
         ];
     }
 
     /**
      * Build the per-student recap query.
+     *
+     * @param  array{from: string, to: string, class: string, type: string, q: string}  $filters
      */
-    private function reportQuery(string $from, string $to, string $class): Builder
+    private function reportQuery(array $filters): Builder
     {
+        $from = $filters['from'];
+        $to = $filters['to'];
+
         return Student::query()
             ->with('position')
-            ->when($class !== '', fn (Builder $query) => $query->where('class', $class))
+            ->when($filters['class'] !== '', fn (Builder $query) => $query
+                ->where('class', $filters['class']))
+            ->when($filters['q'] !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($filters) {
+                $term = '%'.$filters['q'].'%';
+
+                $query->where('name', 'like', $term)
+                    ->orWhere('nis', 'like', $term);
+            }))
             ->withSum([
                 'cashPayments as cash_paid' => fn (Builder $query) => $query
                     ->where('status', CashPayment::STATUS_PAID)
-                    ->whereBetween('payment_date', [$from, $to]),
+                    ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount')
             ->withSum([
                 'cashPayments as cash_unpaid' => fn (Builder $query) => $query
                     ->where('status', CashPayment::STATUS_UNPAID)
-                    ->whereBetween('payment_date', [$from, $to]),
+                    ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount')
             ->withCount([
                 'cashPayments as weeks_paid' => fn (Builder $query) => $query
                     ->where('status', CashPayment::STATUS_PAID)
-                    ->whereBetween('payment_date', [$from, $to]),
+                    ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ])
             ->withSum([
                 'infaqPayments as infaq_berbagi' => fn (Builder $query) => $query
-                    ->whereBetween('payment_date', [$from, $to]),
+                    ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount_berbagi')
             ->withSum([
                 'infaqPayments as infaq_masjid' => fn (Builder $query) => $query
-                    ->whereBetween('payment_date', [$from, $to]),
+                    ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount_masjid')
             ->orderBy('name');
     }
@@ -145,26 +135,26 @@ class ReportController extends Controller
     {
         $cashPaid = CashPayment::query()
             ->where('status', CashPayment::STATUS_PAID)
-            ->whereBetween('payment_date', [$from, $to])
+            ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
             ->sum('amount');
 
         $cashUnpaid = CashPayment::query()
             ->where('status', CashPayment::STATUS_UNPAID)
-            ->whereBetween('payment_date', [$from, $to])
+            ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
             ->sum('amount');
 
         $infaqBerbagi = InfaqPayment::query()
-            ->whereBetween('payment_date', [$from, $to])
+            ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
             ->sum('amount_berbagi');
 
         $infaqMasjid = InfaqPayment::query()
-            ->whereBetween('payment_date', [$from, $to])
+            ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
             ->sum('amount_masjid');
