@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\PositionController as AdminPositionController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\StudentController as AdminStudentController;
@@ -35,6 +36,8 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::resource('students', AdminStudentController::class)->except('show');
         Route::resource('positions', AdminPositionController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::resource('schedules', AdminScheduleController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('/finance', [AdminFinanceController::class, 'index'])->name('finance.index');
     });
 
 Route::middleware(['auth', 'role:TREASURER'])

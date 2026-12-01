@@ -36,7 +36,7 @@
             ['label' => 'Data Siswa', 'route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'users'],
             ['label' => 'Struktur Organisasi', 'route' => 'admin.positions.index', 'active' => 'admin.positions.*', 'icon' => 'sitemap'],
             ['label' => 'Jadwal Piket', 'route' => 'admin.schedules.index', 'active' => 'admin.schedules.*', 'icon' => 'calendar'],
-            ['label' => 'Keuangan', 'route' => null, 'icon' => 'wallet'],
+            ['label' => 'Keuangan', 'route' => 'admin.finance.index', 'active' => 'admin.finance.*', 'icon' => 'wallet'],
         ],
         \App\Models\User::ROLE_TREASURER => [
             ['label' => 'Dashboard', 'route' => 'treasurer.dashboard', 'active' => 'treasurer.dashboard', 'icon' => 'grid'],
