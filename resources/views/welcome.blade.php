@@ -49,6 +49,7 @@
         <div class="hidden md:flex space-x-8 text-sm font-semibold text-navy">
             <a href="#struktur" class="hover:text-orange-custom transition">Struktur</a>
             <a href="#jadwal" class="hover:text-orange-custom transition">Jadwal</a>
+            <a href="#tempat" class="hover:text-orange-custom transition">Tempat</a>
             <a href="#galeri" class="hover:text-orange-custom transition">Galeri</a>
         </div>
         <div>
@@ -72,9 +73,9 @@
             </a>
         </div>
         <div class="w-full md:w-1/2 flex justify-center md:justify-end">
-            <!-- Placeholder for Illustration -->
-            <div class="w-full max-w-lg aspect-[4/3] bg-gray-300 rounded-xl shadow-inner flex items-center justify-center text-gray-500">
-                <!-- Image or illustration goes here -->
+            <!-- Hero Image -->
+            <div class="w-full max-w-lg aspect-[4/3] rounded-xl shadow-lg overflow-hidden">
+                <img src="{{ asset('images/tempat/gedung-utama.jpeg') }}" alt="Rayon Ciawi 5" class="w-full h-full object-cover">
             </div>
         </div>
     </section>
@@ -286,6 +287,58 @@
         </div>
     </section>
 
+    <!-- Data Tempat Section -->
+    <section id="tempat" class="py-20 bg-white border-t border-gray-100">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-navy mb-2">Data Tempat</h2>
+                <p class="text-gray-500 text-sm mb-4">Titik lokasi dan area yang biasa digunakan Rayon Ciawi 5</p>
+                <div class="w-12 h-1 bg-orange-custom mx-auto rounded"></div>
+            </div>
+
+            @php
+                // Data dummy untuk tampilan (bukan data master)
+                $places = [
+                    [
+                        'name' => 'Ruang 217 - Toeri Hotel 1',
+                        'category' => 'Ruang Kelas',
+                        'description' => 'Ruang kegiatan belajar dan koordinasi harian anggota Rayon Ciawi 5.',
+                        'photo' => 'images/tempat/ruang-217.jpeg',
+                    ],
+                    [
+                        'name' => 'Panggung Kegiatan Rayon',
+                        'category' => 'Area Kreativitas',
+                        'description' => 'Area untuk pentas seni, lomba, dan penampilan kreatif antar anggota rayon.',
+                        'photo' => 'images/tempat/panggung-kegiatan.jpeg',
+                    ],
+                    [
+                        'name' => 'Gedung Utama SMK Wikrama',
+                        'category' => 'Area Depan',
+                        'description' => 'Titik kumpul dan lokasi foto bersama setelah kegiatan rayon selesai.',
+                        'photo' => 'images/tempat/gedung-utama.jpeg',
+                    ],
+                ];
+            @endphp
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                @foreach ($places as $place)
+                    <div class="bg-white rounded-xl shadow border border-gray-100 overflow-hidden group">
+                        <div class="aspect-[4/3] overflow-hidden">
+                            <img src="{{ asset($place['photo']) }}" alt="{{ $place['name'] }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        </div>
+                        <div class="p-6 text-left">
+                            <span class="inline-block bg-orange-100 text-orange-600 text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded mb-3">
+                                {{ $place['category'] }}
+                            </span>
+                            <h3 class="text-navy font-bold text-lg mb-1">{{ $place['name'] }}</h3>
+                            <p class="text-gray-500 text-sm leading-relaxed">{{ $place['description'] }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
     <!-- Galeri Section -->
     <section id="galeri" class="py-20" style="background-color: var(--color-bg-light);">
         <div class="container mx-auto px-4 text-center">
@@ -293,14 +346,24 @@
             <p class="text-gray-500 text-sm mb-4">Dokumentasi aktivitas rutin dan kebersamaan di Rayon Ciawi 5</p>
             <div class="w-12 h-1 bg-orange-custom mx-auto mb-12 rounded"></div>
 
+            @php
+                // Foto dummy galeri (diulang untuk mengisi 6 slot)
+                $galleryPhotos = [
+                    'images/tempat/ruang-217.jpeg',
+                    'images/tempat/panggung-kegiatan.jpeg',
+                    'images/tempat/gedung-utama.jpeg',
+                    'images/tempat/panggung-kegiatan.jpeg',
+                    'images/tempat/gedung-utama.jpeg',
+                    'images/tempat/ruang-217.jpeg',
+                ];
+            @endphp
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-                <!-- Gallery Items (Placeholders like Figma) -->
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
-                <div class="aspect-[4/3] bg-gray-300 rounded-xl shadow-sm"></div>
+                @foreach ($galleryPhotos as $photo)
+                    <div class="aspect-[4/3] rounded-xl shadow-sm overflow-hidden">
+                        <img src="{{ asset($photo) }}" alt="Galeri Kegiatan Rayon Ciawi 5" class="w-full h-full object-cover hover:scale-105 transition duration-300">
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
