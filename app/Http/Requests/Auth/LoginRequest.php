@@ -25,6 +25,12 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->isStudentLogin()) {
+            return [
+                'nis' => ['required', 'string', 'max:20'],
+            ];
+        }
+
         return [
             'login' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
@@ -39,17 +45,39 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login.required' => 'Username atau NIS wajib diisi.',
-            'login.max' => 'Username atau NIS maksimal 50 karakter.',
+            'nis.required' => 'NIS wajib diisi.',
+            'nis.max' => 'NIS maksimal 20 karakter.',
+            'login.required' => 'Username wajib diisi.',
+            'login.max' => 'Username maksimal 50 karakter.',
             'password.required' => 'Password wajib diisi.',
         ];
+    }
+
+    /**
+     * Determine whether the request is a student (NIS only) login.
+     */
+    public function isStudentLogin(): bool
+    {
+        return $this->input('mode', 'staff') === 'student';
     }
 
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'mode' => $this->isStudentLogin() ? 'student' : 'staff',
             'login' => Str::of((string) $this->input('login'))->trim()->toString(),
+            'nis' => Str::of((string) $this->input('nis'))->trim()->toString(),
         ]);
+    }
+
+    /**
+     * Identifier used for rate limiting.
+     */
+    public function identifier(): string
+    {
+        return $this->isStudentLogin()
+            ? (string) $this->input('nis')
+            : (string) $this->input('login');
     }
 
     /**
@@ -58,8 +86,24 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(
-            Str::lower((string) $this->input('login')).'|'.$this->ip()
+            $this->mode().'|'.Str::lower($this->identifier()).'|'.$this->ip()
         );
+    }
+
+    /**
+     * Login mode label used inside the throttle key.
+     */
+    public function mode(): string
+    {
+        return $this->isStudentLogin() ? 'student' : 'staff';
+    }
+
+    /**
+     * Error field that should receive the validation message.
+     */
+    public function errorField(): string
+    {
+        return $this->isStudentLogin() ? 'nis' : 'login';
     }
 
     /**
@@ -76,7 +120,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'login' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.",
+            $this->errorField() => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.",
         ]);
     }
 

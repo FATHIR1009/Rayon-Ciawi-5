@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -22,36 +24,20 @@ class LoginController extends Controller
     }
 
     /**
-     * Authenticate the user using either username or NIS.
+     * Authenticate a student by NIS, or a staff member by username and password.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->ensureIsNotRateLimited();
 
-        $identifier = (string) $request->input('login');
-
-        $user = User::query()
-            ->where('username', $identifier)
-            ->orWhereHas('student', fn ($query) => $query->where('nis', $identifier))
-            ->first();
-
-        $credentials = [
-            'username' => $user?->username,
-            'password' => (string) $request->input('password'),
-        ];
-
-        if (! $user || ! Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->hitRateLimiter();
-
-            throw ValidationException::withMessages([
-                'login' => 'Username/NIS atau password salah.',
-            ]);
-        }
+        $user = $request->isStudentLogin()
+            ? $this->resolveStudentUser($request)
+            : $this->resolveStaffUser($request);
 
         $request->clearRateLimiter();
         $request->session()->regenerate();
 
-        return redirect()->to($request->user()->dashboardUrl());
+        return redirect()->to($user->dashboardUrl());
     }
 
     /**
@@ -65,5 +51,90 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    /**
+     * Find the student account that belongs to the given NIS.
+     *
+     * @throws ValidationException
+     */
+    private function resolveStudentUser(LoginRequest $request): User
+    {
+        $student = Student::query()
+            ->with('user')
+            ->where('nis', $request->string('nis')->toString())
+            ->first();
+
+        if (! $student) {
+            $request->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'nis' => 'NIS tidak ditemukan. Hubungi Pembimbing Siswa untuk mendaftarkan akun Anda.',
+            ]);
+        }
+
+        $user = $student->user;
+
+        if (! $user) {
+            $user = DB::transaction(function () use ($student) {
+                $user = User::create([
+                    'username' => $student->nis,
+                    'password' => str()->random(32),
+                    'role' => User::ROLE_STUDENT,
+                ]);
+
+                $student->update(['user_id' => $user->id]);
+
+                return $user;
+            });
+        }
+
+        if ($user->role !== User::ROLE_STUDENT) {
+            $request->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'nis' => 'NIS ini tidak terhubung dengan akun siswa.',
+            ]);
+        }
+
+        Auth::login($user, $request->boolean('remember'));
+
+        return $user;
+    }
+
+    /**
+     * Validate a staff username and password.
+     *
+     * @throws ValidationException
+     */
+    private function resolveStaffUser(LoginRequest $request): User
+    {
+        $identifier = $request->string('login')->toString();
+
+        $user = User::query()->where('username', $identifier)->first();
+
+        $credentials = [
+            'username' => $user?->username,
+            'password' => (string) $request->input('password'),
+        ];
+
+        if (! $user || ! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'login' => 'Username atau password salah.',
+            ]);
+        }
+
+        if ($user->role === User::ROLE_STUDENT) {
+            Auth::logout();
+            $request->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'login' => 'Akun siswa harus masuk melalui tab Siswa menggunakan NIS.',
+            ]);
+        }
+
+        return $user;
     }
 }
