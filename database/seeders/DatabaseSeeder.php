@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
                 'user_id' => $user->id,
                 'position_id' => $positions[$data['position']]->id,
                 'nis' => $data['nis'],
-            'name' => $data['name'],
+                'name' => $data['name'],
                 'class' => $data['class'],
                 'avatar' => null,
                 'bio' => 'Siswa Rayon Ciawi 5',
