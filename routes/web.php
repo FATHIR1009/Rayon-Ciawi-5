@@ -1,10 +1,18 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PositionController as AdminPositionController;
+use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\ScheduleController as StudentScheduleController;
+use App\Http\Controllers\Treasurer\CashPaymentController;
 use App\Http\Controllers\Treasurer\DashboardController as TreasurerDashboardController;
+use App\Http\Controllers\Treasurer\InfaqPaymentController;
+use App\Http\Controllers\Treasurer\ReportController as TreasurerReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -23,6 +31,10 @@ Route::middleware(['auth', 'role:ADMIN'])
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+        Route::resource('students', AdminStudentController::class)->except('show');
+        Route::resource('positions', AdminPositionController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('schedules', AdminScheduleController::class)->only(['index', 'store', 'update', 'destroy']);
     });
 
 Route::middleware(['auth', 'role:TREASURER'])
@@ -30,6 +42,17 @@ Route::middleware(['auth', 'role:TREASURER'])
     ->name('treasurer.')
     ->group(function () {
         Route::get('/dashboard', [TreasurerDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/cash-payments', [CashPaymentController::class, 'index'])->name('cash.index');
+        Route::post('/cash-payments', [CashPaymentController::class, 'store'])->name('cash.store');
+        Route::delete('/cash-payments/{cashPayment}', [CashPaymentController::class, 'destroy'])->name('cash.destroy');
+
+        Route::get('/infaq-payments', [InfaqPaymentController::class, 'index'])->name('infaq.index');
+        Route::post('/infaq-payments', [InfaqPaymentController::class, 'store'])->name('infaq.store');
+        Route::delete('/infaq-payments/{infaqPayment}', [InfaqPaymentController::class, 'destroy'])->name('infaq.destroy');
+
+        Route::get('/reports', [TreasurerReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [TreasurerReportController::class, 'export'])->name('reports.export');
     });
 
 Route::middleware(['auth', 'role:STUDENT'])
@@ -37,4 +60,8 @@ Route::middleware(['auth', 'role:STUDENT'])
     ->name('student.')
     ->group(function () {
         Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/schedule', [StudentScheduleController::class, 'index'])->name('schedule.index');
+
+        Route::get('/profile', [StudentProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
     });

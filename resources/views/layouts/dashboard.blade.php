@@ -32,21 +32,22 @@
 
     $navItems = match ($user?->role) {
         \App\Models\User::ROLE_ADMIN => [
-            ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'grid'],
-            ['label' => 'Data Siswa', 'route' => null, 'icon' => 'users'],
-            ['label' => 'Struktur Organisasi', 'route' => null, 'icon' => 'sitemap'],
-            ['label' => 'Jadwal Piket', 'route' => null, 'icon' => 'calendar'],
+            ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'icon' => 'grid'],
+            ['label' => 'Data Siswa', 'route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'users'],
+            ['label' => 'Struktur Organisasi', 'route' => 'admin.positions.index', 'active' => 'admin.positions.*', 'icon' => 'sitemap'],
+            ['label' => 'Jadwal Piket', 'route' => 'admin.schedules.index', 'active' => 'admin.schedules.*', 'icon' => 'calendar'],
             ['label' => 'Keuangan', 'route' => null, 'icon' => 'wallet'],
         ],
         \App\Models\User::ROLE_TREASURER => [
-            ['label' => 'Dashboard', 'route' => 'treasurer.dashboard', 'icon' => 'grid'],
-            ['label' => 'Input Keuangan', 'route' => null, 'icon' => 'plus'],
-            ['label' => 'Rekap & Laporan', 'route' => null, 'icon' => 'report'],
+            ['label' => 'Dashboard', 'route' => 'treasurer.dashboard', 'active' => 'treasurer.dashboard', 'icon' => 'grid'],
+            ['label' => 'Kas Mingguan', 'route' => 'treasurer.cash.index', 'active' => 'treasurer.cash.*', 'icon' => 'plus'],
+            ['label' => 'Infaq', 'route' => 'treasurer.infaq.index', 'active' => 'treasurer.infaq.*', 'icon' => 'wallet'],
+            ['label' => 'Rekap & Laporan', 'route' => 'treasurer.reports.index', 'active' => 'treasurer.reports.*', 'icon' => 'report'],
         ],
         default => [
-            ['label' => 'Dashboard', 'route' => 'student.dashboard', 'icon' => 'grid'],
-            ['label' => 'Jadwal Piket', 'route' => null, 'icon' => 'calendar'],
-            ['label' => 'Profil & Pengaturan', 'route' => null, 'icon' => 'user'],
+            ['label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'grid'],
+            ['label' => 'Jadwal Piket', 'route' => 'student.schedule.index', 'active' => 'student.schedule.*', 'icon' => 'calendar'],
+            ['label' => 'Profil & Pengaturan', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user'],
         ],
     };
 @endphp
@@ -65,7 +66,7 @@
         @foreach ($navItems as $item)
             @if ($item['route'] && \Illuminate\Support\Facades\Route::has($item['route']))
                 <a href="{{ route($item['route']) }}"
-                   class="flex h-[42px] items-center gap-3 rounded-lg px-4 text-[13px] font-semibold transition {{ request()->routeIs($item['route']) ? 'bg-[#E8863A] text-white shadow-sm' : 'text-white/75 hover:bg-white/5 hover:text-white' }}">
+                   class="flex h-[42px] items-center gap-3 rounded-lg px-4 text-[13px] font-semibold transition {{ request()->routeIs($item['active'] ?? $item['route']) ? 'bg-[#E8863A] text-white shadow-sm' : 'text-white/75 hover:bg-white/5 hover:text-white' }}">
                     @include('layouts.partials.nav-icon', ['name' => $item['icon']])
                     {{ $item['label'] }}
                 </a>
@@ -124,6 +125,8 @@
             </div>
             <span class="rounded-full px-3.5 py-1.5 text-[11px] font-bold {{ $roleBadge }}">{{ $roleLabel }}</span>
         </div>
+
+        @include('layouts.partials.flash')
 
         @yield('content')
     </div>
