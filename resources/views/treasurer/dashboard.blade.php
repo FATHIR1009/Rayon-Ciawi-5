@@ -32,6 +32,21 @@
         ])
     </div>
 
+    <div class="mt-6 rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+            <div>
+                <h2 class="text-[14px] font-bold text-[#1E2B49]">Grafik Kas 6 Bulan Terakhir</h2>
+                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Perbandingan pembayaran lunas dan tunggakan per bulan</p>
+            </div>
+            <span class="rounded-md bg-[#304970]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[#304970]">Bulanan</span>
+        </div>
+        <div class="px-6 py-5">
+            <div class="relative h-[260px]">
+                <canvas id="cash-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
             <div>
@@ -78,4 +93,53 @@
             </table>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const chart = @json($chart);
+            const canvas = document.getElementById('cash-chart');
+
+            if (!canvas || typeof Chart === 'undefined') {
+                return;
+            }
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: chart.labels,
+                    datasets: [
+                        {
+                            label: 'Kas Lunas',
+                            data: chart.paid,
+                            backgroundColor: '#10B981',
+                            borderRadius: 6,
+                            maxBarThickness: 28,
+                        },
+                        {
+                            label: 'Tunggakan',
+                            data: chart.unpaid,
+                            backgroundColor: '#EF4444',
+                            borderRadius: 6,
+                            maxBarThickness: 28,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => 'Rp ' + new Intl.NumberFormat('id-ID').format(value),
+                            },
+                        },
+                        x: { grid: { display: false } },
+                    },
+                    plugins: { legend: { position: 'bottom' } },
+                },
+            });
+        })();
+    </script>
 @endsection

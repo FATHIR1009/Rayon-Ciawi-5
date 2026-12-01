@@ -29,6 +29,49 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('treasurer.dashboard', compact('stats', 'recentPayments'));
+        return view('treasurer.dashboard', [
+            'stats' => $stats,
+            'recentPayments' => $recentPayments,
+            'chart' => $this->chartData(),
+        ]);
+    }
+
+    /**
+     * Build the last six months of cash payment totals for the dashboard chart.
+     *
+     * @return array{labels: array<int, string>, paid: array<int, float>, unpaid: array<int, float>}
+     */
+    private function chartData(): array
+    {
+        $months = collect(range(5, 0))
+            ->map(fn (int $offset) => now()->startOfMonth()->subMonths($offset));
+
+        $payments = CashPayment::query()
+            ->whereDate('payment_date', '>=', $months->first()->startOfMonth()->toDateString())
+            ->whereDate('payment_date', '<=', now()->endOfMonth()->toDateString())
+            ->get(['payment_date', 'amount', 'status']);
+
+        $paid = [];
+        $unpaid = [];
+
+        foreach ($months as $month) {
+            $key = $month->format('Y-m');
+
+            $paid[] = (float) $payments
+                ->filter(fn (CashPayment $payment) => $payment->payment_date?->format('Y-m') === $key
+                    && $payment->status === CashPayment::STATUS_PAID)
+                ->sum('amount');
+
+            $unpaid[] = (float) $payments
+                ->filter(fn (CashPayment $payment) => $payment->payment_date?->format('Y-m') === $key
+                    && $payment->status === CashPayment::STATUS_UNPAID)
+                ->sum('amount');
+        }
+
+        return [
+            'labels' => $months->map(fn ($month) => $month->format('M Y'))->all(),
+            'paid' => $paid,
+            'unpaid' => $unpaid,
+        ];
     }
 }
