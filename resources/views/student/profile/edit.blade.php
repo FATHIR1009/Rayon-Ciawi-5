@@ -52,6 +52,38 @@
                     @enderror
                 </div>
 
+                <div class="border-t border-[#E2E8F0] pt-5">
+                    <h3 class="text-[13px] font-bold text-[#1E2B49]">Ubah Password</h3>
+                    <p class="mt-0.5 text-[11px] text-[#6B7C96]">Kosongkan kolom di bawah jika tidak ingin mengganti password.</p>
+
+                    <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div class="md:col-span-2">
+                            <label for="current_password" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Password Lama</label>
+                            <input type="password" id="current_password" name="current_password" autocomplete="current-password"
+                                   class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                            @error('current_password')
+                                <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="password" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Password Baru</label>
+                            <input type="password" id="password" name="password" autocomplete="new-password"
+                                   class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                            <p class="mt-1.5 text-[11px] text-[#6B7C96]">Minimal 8 karakter.</p>
+                            @error('password')
+                                <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="password_confirmation" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Konfirmasi Password Baru</label>
+                            <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password"
+                                   class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="rounded-lg bg-[#E8863A] px-5 py-2 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">
                         Simpan Profil

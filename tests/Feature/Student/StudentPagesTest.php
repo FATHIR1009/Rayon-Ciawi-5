@@ -6,6 +6,7 @@ use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StudentPagesTest extends TestCase
@@ -45,6 +46,52 @@ class StudentPagesTest extends TestCase
 
         $response->assertRedirect(route('student.profile.edit'));
         $this->assertSame('Bio baru saya', $student->fresh()->bio);
+    }
+
+    public function test_student_can_change_password(): void
+    {
+        $student = Student::factory()->create();
+
+        $response = $this->actingAs($student->user)->put(route('student.profile.update'), [
+            'bio' => 'Bio baru',
+            'current_password' => 'password123',
+            'password' => 'passwordbaru',
+            'password_confirmation' => 'passwordbaru',
+        ]);
+
+        $response->assertRedirect(route('student.profile.edit'));
+        $response->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('passwordbaru', $student->user->fresh()->password));
+        $this->assertSame('Bio baru', $student->fresh()->bio);
+    }
+
+    public function test_student_cannot_change_password_with_wrong_current_password(): void
+    {
+        $student = Student::factory()->create();
+
+        $response = $this->actingAs($student->user)->put(route('student.profile.update'), [
+            'current_password' => 'password-salah',
+            'password' => 'passwordbaru',
+            'password_confirmation' => 'passwordbaru',
+        ]);
+
+        $response->assertSessionHasErrors('current_password');
+        $this->assertTrue(Hash::check('password123', $student->user->fresh()->password));
+    }
+
+    public function test_new_password_must_be_at_least_eight_characters(): void
+    {
+        $student = Student::factory()->create();
+
+        $response = $this->actingAs($student->user)->put(route('student.profile.update'), [
+            'current_password' => 'password123',
+            'password' => 'pendek',
+            'password_confirmation' => 'pendek',
+        ]);
+
+        $response->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('password123', $student->user->fresh()->password));
     }
 
     public function test_admin_cannot_access_student_profile(): void
