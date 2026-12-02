@@ -94,7 +94,7 @@
                 <p class="text-[11px] text-white/55">{{ $roleLabel }}</p>
             </div>
         </div>
-        <form method="POST" action="{{ route('logout') }}">
+        <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
             @csrf
             <button type="submit" class="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/15 text-[12px] font-semibold text-white/80 transition hover:border-[#E8863A] hover:bg-[#E8863A] hover:text-white">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -136,5 +136,53 @@
     </div>
 </main>
 
+    @include('layouts.partials.confirm-modal')
+
+    <script>
+        document.querySelectorAll('form[data-confirm-logout]').forEach((form) => {
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const confirmed = await window.confirmAction({
+                    title: 'Keluar dari akun?',
+                    message: 'Anda akan mengakhiri sesi ini dan kembali ke halaman login.',
+                    confirmLabel: 'Ya, Keluar',
+                    tone: 'red',
+                });
+
+                if (confirmed) {
+                    form.submit();
+                }
+            });
+        });
+
+        document.querySelectorAll('form[data-confirm-form]').forEach((form) => {
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                let details = [];
+
+                try {
+                    details = JSON.parse(form.dataset.confirmDetails || '[]');
+                } catch (error) {
+                    details = [];
+                }
+
+                const confirmed = await window.confirmAction({
+                    title: form.dataset.confirmTitle || 'Konfirmasi',
+                    message: form.dataset.confirmMessage || '',
+                    details: details,
+                    confirmLabel: form.dataset.confirmLabel || 'Ya, Lanjutkan',
+                    tone: form.dataset.confirmTone || 'orange',
+                });
+
+                if (confirmed) {
+                    form.submit();
+                }
+            });
+        });
+    </script>
+
+    @stack('scripts')
 </body>
 </html>

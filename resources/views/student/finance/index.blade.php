@@ -42,7 +42,7 @@
                     {{ $editing ? 'Perbarui laporan selama belum diverifikasi.' : 'Isi minimal salah satu nominal infaq.' }}
                 </p>
 
-                <form method="POST"
+                <form method="POST" id="infaq-form" data-mode="{{ $editing ? 'edit' : 'create' }}"
                       action="{{ $editing ? route('student.infaq.update', $editing) : route('student.infaq.store') }}"
                       class="mt-5 space-y-4">
                     @csrf
@@ -133,7 +133,11 @@
                                                 Edit
                                             </a>
                                             <form method="POST" action="{{ route('student.infaq.destroy', $payment) }}"
-                                                  onsubmit="return confirm('Hapus laporan infaq ini?');">
+                                                  data-confirm-form
+                                                  data-confirm-title="Hapus laporan infaq?"
+                                                  data-confirm-message="Laporan infaq tanggal {{ $payment->payment_date?->format('d/m/Y') }} akan dihapus permanen."
+                                                  data-confirm-label="Ya, Hapus"
+                                                  data-confirm-tone="red">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">
@@ -199,3 +203,51 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            const form = document.getElementById('infaq-form');
+
+            if (!form || !window.confirmAction) {
+                return;
+            }
+
+            const rupiah = (value) => 'Rp ' + new Intl.NumberFormat('id-ID').format(value);
+            const formatDate = (value) => value ? value.split('-').reverse().join('/') : '-';
+
+            form.addEventListener('submit', async (event) => {
+                const berbagi = parseFloat(form.querySelector('[name="amount_berbagi"]')?.value || 0) || 0;
+                const masjid = parseFloat(form.querySelector('[name="amount_masjid"]')?.value || 0) || 0;
+
+                if (berbagi + masjid <= 0) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const isEdit = form.dataset.mode === 'edit';
+                const date = form.querySelector('[name="payment_date"]')?.value || '';
+
+                const confirmed = await window.confirmAction({
+                    title: isEdit ? 'Simpan perubahan infaq?' : 'Kirim laporan infaq?',
+                    message: isEdit
+                        ? 'Perubahan akan tetap menunggu verifikasi bendahara.'
+                        : 'Laporan akan menunggu verifikasi bendahara.',
+                    details: [
+                        { label: 'Tanggal', value: formatDate(date) },
+                        { label: 'Berbagi', value: rupiah(berbagi) },
+                        { label: 'Masjid', value: rupiah(masjid) },
+                        { label: 'Total', value: rupiah(berbagi + masjid) },
+                    ],
+                    confirmLabel: isEdit ? 'Ya, Simpan' : 'Ya, Kirim',
+                    tone: 'orange',
+                });
+
+                if (confirmed) {
+                    form.submit();
+                }
+            });
+        })();
+    </script>
+@endpush

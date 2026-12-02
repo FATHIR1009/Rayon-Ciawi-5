@@ -122,7 +122,11 @@
                                         <a href="{{ route('admin.schedules.index', ['edit' => $schedule->id]) }}"
                                            class="rounded-md border border-[#E2E8F0] px-3 py-1.5 text-[11px] font-semibold text-[#304970] transition hover:border-[#304970]">Edit</a>
                                         <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}"
-                                              onsubmit="return confirm('Hapus jadwal {{ $schedule->task_type }}?');">
+                                              data-confirm-form
+                                              data-confirm-title="Hapus jadwal?"
+                                              data-confirm-message="Jadwal {{ $schedule->task_type }} akan dihapus permanen."
+                                              data-confirm-label="Ya, Hapus"
+                                              data-confirm-tone="red">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
