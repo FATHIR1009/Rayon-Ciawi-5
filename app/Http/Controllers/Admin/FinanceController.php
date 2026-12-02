@@ -68,10 +68,12 @@ class FinanceController extends Controller
                         ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
                     ->sum('amount'),
                 'infaq' => (float) InfaqPayment::query()
+                    ->verified()
                     ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
                     ->when($class !== '', fn (Builder $query) => $query
                         ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
                     ->sum('amount_berbagi') + (float) InfaqPayment::query()
+                    ->verified()
                     ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
                     ->when($class !== '', fn (Builder $query) => $query
                         ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))

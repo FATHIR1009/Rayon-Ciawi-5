@@ -2,27 +2,33 @@
 
 @section('title', 'Infaq')
 @section('heading', 'Infaq')
-@section('subheading', 'Catat infaq pagi berbagi dan infaq masjid siswa')
+@section('subheading', 'Catat infaq pagi berbagi dan infaq masjid siswa, lalu verifikasi laporan siswa')
 
 @section('content')
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @include('layouts.partials.stat-card', [
             'label' => 'Infaq Berbagi',
             'value' => 'Rp ' . number_format($totals['berbagi'], 0, ',', '.'),
-            'hint' => 'Periode ' . $month,
+            'hint' => 'Terverifikasi · periode ' . $month,
             'tone' => 'orange',
         ])
         @include('layouts.partials.stat-card', [
             'label' => 'Infaq Masjid',
             'value' => 'Rp ' . number_format($totals['masjid'], 0, ',', '.'),
-            'hint' => 'Periode ' . $month,
+            'hint' => 'Terverifikasi · periode ' . $month,
             'tone' => 'green',
         ])
         @include('layouts.partials.stat-card', [
             'label' => 'Total Infaq',
             'value' => 'Rp ' . number_format($totals['berbagi'] + $totals['masjid'], 0, ',', '.'),
-            'hint' => 'Gabungan kedua jenis infaq',
+            'hint' => 'Hanya yang sudah diverifikasi',
             'tone' => 'navy',
+        ])
+        @include('layouts.partials.stat-card', [
+            'label' => 'Menunggu Verifikasi',
+            'value' => $totals['pending'],
+            'hint' => 'Laporan siswa pada periode ini',
+            'tone' => 'red',
         ])
     </div>
 
@@ -30,7 +36,7 @@
         <div class="xl:col-span-1">
             <div class="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
                 <h2 class="text-[14px] font-bold text-[#1E2B49]">Input Infaq</h2>
-                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Isi minimal salah satu nominal infaq.</p>
+                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Catatan yang diinput bendahara langsung terverifikasi.</p>
 
                 <form method="POST" action="{{ route('treasurer.infaq.store') }}" class="mt-5 space-y-4">
                     @csrf
@@ -95,21 +101,28 @@
                     <h2 class="text-[14px] font-bold text-[#1E2B49]">Riwayat Infaq</h2>
                     <p class="mt-0.5 text-[11px] text-[#6B7C96]">Transaksi infaq terbaru.</p>
                 </div>
-                <form method="GET" action="{{ route('treasurer.infaq.index') }}" class="flex items-center gap-2">
+                <form method="GET" action="{{ route('treasurer.infaq.index') }}" class="flex flex-wrap items-center gap-2">
                     <input type="month" name="month" value="{{ $month }}"
                            class="h-[36px] rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] font-semibold text-[#1E2B49]">
+                    <select name="status"
+                            class="h-[36px] rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] font-semibold text-[#1E2B49]">
+                        <option value="">Semua status</option>
+                        <option value="{{ \App\Models\InfaqPayment::STATUS_PENDING }}" @selected($statusFilter === \App\Models\InfaqPayment::STATUS_PENDING)>Menunggu</option>
+                        <option value="{{ \App\Models\InfaqPayment::STATUS_VERIFIED }}" @selected($statusFilter === \App\Models\InfaqPayment::STATUS_VERIFIED)>Terverifikasi</option>
+                    </select>
                     <button type="submit" class="h-[36px] rounded-lg border border-[#E2E8F0] px-3 text-[11px] font-bold text-[#304970] hover:border-[#304970]">Filter</button>
                 </form>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[680px] text-left text-[12px]">
+                <table class="w-full min-w-[820px] text-left text-[12px]">
                     <thead>
                         <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
                             <th class="px-6 py-3 font-bold">Siswa</th>
                             <th class="px-6 py-3 font-bold">Tanggal</th>
                             <th class="px-6 py-3 font-bold">Berbagi</th>
                             <th class="px-6 py-3 font-bold">Masjid</th>
+                            <th class="px-6 py-3 font-bold">Status</th>
                             <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
                             <th class="px-6 py-3 text-right font-bold">Aksi</th>
                         </tr>
@@ -121,19 +134,37 @@
                                 <td class="px-6 py-3">{{ $payment->payment_date?->format('d/m/Y') }}</td>
                                 <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_berbagi, 0, ',', '.') }}</td>
                                 <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_masjid, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3">
+                                    @if ($payment->isVerified())
+                                        <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[10px] font-bold text-[#10B981]">TERVERIFIKASI</span>
+                                    @else
+                                        <span class="rounded-md bg-[#E8863A]/10 px-2 py-1 text-[10px] font-bold text-[#E8863A]">MENUNGGU</span>
+                                    @endif
+                                </td>
                                 <td class="px-6 py-3 text-[#6B7C96]">{{ $payment->recordedBy?->username ?? '-' }}</td>
                                 <td class="px-6 py-3">
-                                    <form method="POST" action="{{ route('treasurer.infaq.destroy', $payment) }}" class="flex justify-end"
-                                          onsubmit="return confirm('Hapus catatan infaq ini?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
-                                    </form>
+                                    <div class="flex items-center justify-end gap-2">
+                                        @if ($payment->isPending())
+                                            <form method="POST" action="{{ route('treasurer.infaq.verify', $payment) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="rounded-md bg-[#10B981] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0ea472]">
+                                                    Setujui
+                                                </button>
+                                            </form>
+                                        @endif
+                                        <form method="POST" action="{{ route('treasurer.infaq.destroy', $payment) }}"
+                                              onsubmit="return confirm('Hapus catatan infaq ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr class="border-t border-[#E2E8F0]">
-                                <td colspan="6" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada infaq pada periode ini.</td>
+                                <td colspan="7" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada infaq pada periode ini.</td>
                             </tr>
                         @endforelse
                     </tbody>

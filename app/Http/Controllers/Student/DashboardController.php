@@ -20,13 +20,17 @@ class DashboardController extends Controller
             : collect();
 
         $totalInfaq = $student
-            ? (float) $student->infaqPayments()->sum('amount_berbagi') + (float) $student->infaqPayments()->sum('amount_masjid')
+            ? (float) $student->infaqPayments()->verified()->sum('amount_berbagi') + (float) $student->infaqPayments()->verified()->sum('amount_masjid')
             : 0.0;
+
+        $pendingInfaq = $student
+            ? $student->infaqPayments()->pending()->count()
+            : 0;
 
         $schedules = $student
             ? $student->schedules()->orderBy('day')->get()
             : collect();
 
-        return view('student.dashboard', compact('student', 'recentCash', 'totalInfaq', 'schedules'));
+        return view('student.dashboard', compact('student', 'recentCash', 'totalInfaq', 'pendingInfaq', 'schedules'));
     }
 }

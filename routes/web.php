@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\FinanceController as StudentFinanceController;
+use App\Http\Controllers\Student\InfaqController as StudentInfaqController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\Student\ScheduleController as StudentScheduleController;
 use App\Http\Controllers\Treasurer\CashPaymentController;
@@ -52,6 +54,7 @@ Route::middleware(['auth', 'role:TREASURER'])
 
         Route::get('/infaq-payments', [InfaqPaymentController::class, 'index'])->name('infaq.index');
         Route::post('/infaq-payments', [InfaqPaymentController::class, 'store'])->name('infaq.store');
+        Route::patch('/infaq-payments/{infaqPayment}/verify', [InfaqPaymentController::class, 'verify'])->name('infaq.verify');
         Route::delete('/infaq-payments/{infaqPayment}', [InfaqPaymentController::class, 'destroy'])->name('infaq.destroy');
 
         Route::get('/reports', [TreasurerReportController::class, 'index'])->name('reports.index');
@@ -63,7 +66,19 @@ Route::middleware(['auth', 'role:STUDENT'])
     ->name('student.')
     ->group(function () {
         Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+    });
+
+Route::middleware(['auth', 'role:STUDENT,TREASURER'])
+    ->prefix('student')
+    ->name('student.')
+    ->group(function () {
         Route::get('/schedule', [StudentScheduleController::class, 'index'])->name('schedule.index');
+
+        Route::get('/finance', [StudentFinanceController::class, 'index'])->name('finance.index');
+
+        Route::post('/infaq', [StudentInfaqController::class, 'store'])->name('infaq.store');
+        Route::put('/infaq/{infaqPayment}', [StudentInfaqController::class, 'update'])->name('infaq.update');
+        Route::delete('/infaq/{infaqPayment}', [StudentInfaqController::class, 'destroy'])->name('infaq.destroy');
 
         Route::get('/profile', [StudentProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [StudentProfileController::class, 'update'])->name('profile.update');

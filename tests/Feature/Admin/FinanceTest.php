@@ -45,6 +45,25 @@ class FinanceTest extends TestCase
             ->assertSee('Hanya Lihat');
     }
 
+    public function test_admin_finance_totals_exclude_pending_infaq(): void
+    {
+        InfaqPayment::factory()->create([
+            'amount_berbagi' => 2000,
+            'amount_masjid' => 1000,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        InfaqPayment::factory()->pending()->create([
+            'amount_berbagi' => 5000,
+            'amount_masjid' => 5000,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.finance.index'))
+            ->assertViewHas('totals', fn (array $totals): bool => $totals['infaq'] === 3000.0);
+    }
+
     public function test_treasurer_cannot_access_admin_finance_page(): void
     {
         $treasurer = User::factory()->create(['role' => User::ROLE_TREASURER]);

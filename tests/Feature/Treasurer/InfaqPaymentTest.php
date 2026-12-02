@@ -30,8 +30,9 @@ class InfaqPaymentTest extends TestCase
     public function test_treasurer_can_store_infaq(): void
     {
         $student = Student::factory()->create();
+        $treasurer = $this->treasurer();
 
-        $response = $this->actingAs($this->treasurer())->post(route('treasurer.infaq.store'), [
+        $response = $this->actingAs($treasurer)->post(route('treasurer.infaq.store'), [
             'student_id' => $student->id,
             'payment_date' => now()->toDateString(),
             'amount_berbagi' => 2000,
@@ -44,7 +45,60 @@ class InfaqPaymentTest extends TestCase
             'student_id' => $student->id,
             'amount_berbagi' => 2000,
             'amount_masjid' => 3000,
+            'status' => InfaqPayment::STATUS_VERIFIED,
+            'verified_by' => $treasurer->id,
         ]);
+    }
+
+    public function test_treasurer_can_verify_pending_infaq_with_one_click(): void
+    {
+        $treasurer = $this->treasurer();
+        $infaq = InfaqPayment::factory()->pending()->create();
+
+        $this->actingAs($treasurer)
+            ->patch(route('treasurer.infaq.verify', $infaq))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('infaq_payments', [
+            'id' => $infaq->id,
+            'status' => InfaqPayment::STATUS_VERIFIED,
+            'verified_by' => $treasurer->id,
+        ]);
+        $this->assertNotNull($infaq->fresh()->verified_at);
+    }
+
+    public function test_infaq_page_shows_pending_reports_and_approve_button(): void
+    {
+        InfaqPayment::factory()->pending()->create([
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.infaq.index'))
+            ->assertOk()
+            ->assertSee('MENUNGGU')
+            ->assertSee('Setujui');
+    }
+
+    public function test_treasurer_cannot_store_duplicate_infaq_for_the_same_date(): void
+    {
+        $student = Student::factory()->create();
+
+        InfaqPayment::factory()->create([
+            'student_id' => $student->id,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($this->treasurer())
+            ->from(route('treasurer.infaq.index'))
+            ->post(route('treasurer.infaq.store'), [
+                'student_id' => $student->id,
+                'payment_date' => now()->toDateString(),
+                'amount_berbagi' => 2000,
+            ]);
+
+        $response->assertSessionHasErrors('payment_date');
+        $this->assertSame(1, InfaqPayment::count());
     }
 
     public function test_infaq_requires_at_least_one_amount(): void

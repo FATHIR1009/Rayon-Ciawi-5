@@ -100,6 +100,26 @@ class ReportTest extends TestCase
             ->assertDontSee('Ahmad Syarif');
     }
 
+    public function test_report_totals_exclude_pending_infaq(): void
+    {
+        InfaqPayment::factory()->create([
+            'amount_berbagi' => 2000,
+            'amount_masjid' => 1000,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        InfaqPayment::factory()->pending()->create([
+            'amount_berbagi' => 5000,
+            'amount_masjid' => 5000,
+            'payment_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.reports.index'))
+            ->assertViewHas('totals', fn (array $totals): bool => $totals['infaq_berbagi'] === 2000.0
+                && $totals['infaq_masjid'] === 1000.0);
+    }
+
     public function test_student_cannot_view_report(): void
     {
         $student = Student::factory()->create();

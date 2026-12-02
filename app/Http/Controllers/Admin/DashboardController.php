@@ -20,7 +20,7 @@ class DashboardController extends Controller
             'cash_paid' => (float) CashPayment::where('status', 'PAID')->sum('amount'),
             'cash_unpaid' => (float) CashPayment::where('status', 'UNPAID')->sum('amount'),
             'unpaid_count' => CashPayment::where('status', 'UNPAID')->count(),
-            'infaq' => (float) InfaqPayment::sum('amount_berbagi') + (float) InfaqPayment::sum('amount_masjid'),
+            'infaq' => (float) InfaqPayment::verified()->sum('amount_berbagi') + (float) InfaqPayment::verified()->sum('amount_masjid'),
         ];
 
         $recentStudents = Student::query()

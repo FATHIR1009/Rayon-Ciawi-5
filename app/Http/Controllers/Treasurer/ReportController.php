@@ -117,10 +117,12 @@ class ReportController extends Controller
             ])
             ->withSum([
                 'infaqPayments as infaq_berbagi' => fn (Builder $query) => $query
+                    ->where('status', InfaqPayment::STATUS_VERIFIED)
                     ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount_berbagi')
             ->withSum([
                 'infaqPayments as infaq_masjid' => fn (Builder $query) => $query
+                    ->where('status', InfaqPayment::STATUS_VERIFIED)
                     ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to),
             ], 'amount_masjid')
             ->orderBy('name');
@@ -148,12 +150,14 @@ class ReportController extends Controller
             ->sum('amount');
 
         $infaqBerbagi = InfaqPayment::query()
+            ->verified()
             ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))
             ->sum('amount_berbagi');
 
         $infaqMasjid = InfaqPayment::query()
+            ->verified()
             ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
             ->when($class !== '', fn (Builder $query) => $query
                 ->whereHas('student', fn (Builder $student) => $student->where('class', $class)))

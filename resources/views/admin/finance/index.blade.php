@@ -128,6 +128,7 @@
                         <th class="px-6 py-3 font-bold">Pagi Berbagi</th>
                         <th class="px-6 py-3 font-bold">Infaq Masjid</th>
                         <th class="px-6 py-3 font-bold">Total</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
                     </tr>
                 </thead>
@@ -142,11 +143,18 @@
                             <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_berbagi, 0, ',', '.') }}</td>
                             <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_masjid, 0, ',', '.') }}</td>
                             <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $payment->amount_berbagi + (float) $payment->amount_masjid, 0, ',', '.') }}</td>
+                            <td class="px-6 py-3">
+                                @if ($payment->isVerified())
+                                    <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[10px] font-bold text-[#10B981]">TERVERIFIKASI</span>
+                                @else
+                                    <span class="rounded-md bg-[#E8863A]/10 px-2 py-1 text-[10px] font-bold text-[#E8863A]">MENUNGGU</span>
+                                @endif
+                            </td>
                             <td class="px-6 py-3 text-[#6B7C96]">{{ $payment->recordedBy?->username ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="6" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada transaksi infaq pada periode ini.</td>
+                            <td colspan="7" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada transaksi infaq pada periode ini.</td>
                         </tr>
                     @endforelse
                 </tbody>

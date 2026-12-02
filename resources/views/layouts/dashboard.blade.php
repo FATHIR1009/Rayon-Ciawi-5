@@ -43,10 +43,14 @@
             ['label' => 'Kas Mingguan', 'route' => 'treasurer.cash.index', 'active' => 'treasurer.cash.*', 'icon' => 'plus'],
             ['label' => 'Infaq', 'route' => 'treasurer.infaq.index', 'active' => 'treasurer.infaq.*', 'icon' => 'wallet'],
             ['label' => 'Rekap & Laporan', 'route' => 'treasurer.reports.index', 'active' => 'treasurer.reports.*', 'icon' => 'report'],
+            ['label' => 'Jadwal Piket', 'route' => 'student.schedule.index', 'active' => 'student.schedule.*', 'icon' => 'calendar'],
+            ['label' => 'Keuangan Saya', 'route' => 'student.finance.index', 'active' => 'student.finance.*', 'icon' => 'wallet'],
+            ['label' => 'Profil & Pengaturan', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user'],
         ],
         default => [
             ['label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'grid'],
             ['label' => 'Jadwal Piket', 'route' => 'student.schedule.index', 'active' => 'student.schedule.*', 'icon' => 'calendar'],
+            ['label' => 'Keuangan Saya', 'route' => 'student.finance.index', 'active' => 'student.finance.*', 'icon' => 'wallet'],
             ['label' => 'Profil & Pengaturan', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user'],
         ],
     };

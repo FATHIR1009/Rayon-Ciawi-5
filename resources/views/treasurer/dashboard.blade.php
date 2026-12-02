@@ -21,7 +21,7 @@
         @include('layouts.partials.stat-card', [
             'label' => 'Total Infaq',
             'value' => 'Rp ' . number_format($stats['infaq'], 0, ',', '.'),
-            'hint' => 'Infaq masjid & pagi berbagi',
+            'hint' => $stats['infaq_pending'] > 0 ? $stats['infaq_pending'] . ' menunggu verifikasi' : 'Infaq masjid & pagi berbagi',
             'tone' => 'orange',
         ])
         @include('layouts.partials.stat-card', [
