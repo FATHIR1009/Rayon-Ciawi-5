@@ -5,7 +5,7 @@
 @section('subheading', 'Ringkasan data siswa dan keuangan Rayon Ciawi 5')
 
 @section('content')
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         @include('layouts.partials.stat-card', [
             'label' => 'Total Siswa',
             'value' => $stats['students'],
@@ -30,7 +30,23 @@
             'hint' => 'Infaq masjid & pagi berbagi',
             'tone' => 'orange',
         ])
+        @include('layouts.partials.stat-card', [
+            'label' => 'Siswa Menunggak',
+            'value' => $stats['unpaid_students'],
+            'hint' => 'Siswa dengan kas belum lunas',
+            'tone' => 'red',
+        ])
     </div>
+
+    @if ($stats['unpaid_students'] > 0)
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/5 px-6 py-4">
+            <p class="text-[12px] text-[#1E2B49]">
+                <span class="font-bold">{{ $stats['unpaid_students'] }} siswa</span> masih memiliki tunggakan kas.
+            </p>
+            <a href="{{ route('admin.finance.index') }}"
+               class="rounded-lg bg-[#EF4444] px-4 py-2 text-[11px] font-bold text-white transition hover:bg-[#dc2626]">Lihat Rekap</a>
+        </div>
+    @endif
 
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
