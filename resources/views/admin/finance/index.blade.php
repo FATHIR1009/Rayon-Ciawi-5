@@ -28,7 +28,7 @@
 
     <div class="mt-6 rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="border-b border-[#E2E8F0] px-6 py-4">
-            <form method="GET" action="{{ route('admin.finance.index') }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <form method="GET" action="{{ route('admin.finance.index') }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
                     <label for="from" class="mb-1.5 block text-[11px] font-bold text-[#1E2B49]">Dari Tanggal</label>
                     <input type="date" id="from" name="from" value="{{ $filters['from'] }}"
@@ -49,12 +49,92 @@
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="h-[38px] rounded-lg bg-[#304970] px-4 text-[12px] font-bold text-white transition hover:bg-[#1E2B49]">Terapkan</button>
+                <div>
+                    <label for="type" class="mb-1.5 block text-[11px] font-bold text-[#1E2B49]">Jenis Laporan</label>
+                    <select id="type" name="type"
+                            class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                        <option value="all" @selected($filters['type'] === 'all')>Semua</option>
+                        <option value="kas" @selected($filters['type'] === 'kas')>Kas</option>
+                        <option value="infaq" @selected($filters['type'] === 'infaq')>Infaq</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="h-[38px] flex-1 rounded-lg bg-[#304970] px-4 text-[12px] font-bold text-white transition hover:bg-[#1E2B49]">Terapkan</button>
+                    <button type="submit" formaction="{{ route('admin.finance.export') }}"
+                            class="h-[38px] flex-1 rounded-lg bg-[#E8863A] px-4 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">Ekspor Excel</button>
+                </div>
             </form>
         </div>
     </div>
 
+    {{-- Rekap Tunggakan --}}
+    <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+            <div>
+                <h2 class="text-[14px] font-bold text-[#1E2B49]">Rekap Tunggakan per Siswa</h2>
+                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Akumulasi kas dan infaq pada periode terpilih</p>
+            </div>
+            <span class="rounded-md bg-[#EF4444]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[#EF4444]">
+                {{ $recap->getCollection()->filter(fn ($student) => (float) $student->cash_unpaid > 0)->count() }} siswa menunggak
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[820px] text-left text-[12px]">
+                <thead>
+                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
+                        <th class="px-6 py-3 font-bold">NIS</th>
+                        <th class="px-6 py-3 font-bold">Nama</th>
+                        <th class="px-6 py-3 font-bold">Kelas</th>
+                        <th class="px-6 py-3 font-bold">Jabatan</th>
+                        @if ($filters['type'] !== 'infaq')
+                            <th class="px-6 py-3 font-bold">Kas Lunas</th>
+                            <th class="px-6 py-3 font-bold">Tunggakan</th>
+                            <th class="px-6 py-3 font-bold">Minggu Lunas</th>
+                        @endif
+                        @if ($filters['type'] !== 'kas')
+                            <th class="px-6 py-3 font-bold">Infaq Berbagi</th>
+                            <th class="px-6 py-3 font-bold">Infaq Masjid</th>
+                            <th class="px-6 py-3 font-bold">Total Infaq</th>
+                        @endif
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($recap as $student)
+                        <tr class="border-t border-[#E2E8F0] {{ (float) $student->cash_unpaid > 0 ? 'bg-[#EF4444]/5' : '' }} text-[#1E2B49]">
+                            <td class="px-6 py-3 font-medium">{{ $student->nis }}</td>
+                            <td class="px-6 py-3 font-semibold">{{ $student->name }}</td>
+                            <td class="px-6 py-3">{{ $student->class }}</td>
+                            <td class="px-6 py-3">{{ $student->position?->name ?? '-' }}</td>
+                            @if ($filters['type'] !== 'infaq')
+                                <td class="px-6 py-3">Rp {{ number_format((float) $student->cash_paid, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3 font-semibold {{ (float) $student->cash_unpaid > 0 ? 'text-[#EF4444]' : 'text-[#6B7C96]' }}">
+                                    Rp {{ number_format((float) $student->cash_unpaid, 0, ',', '.') }}
+                                </td>
+                                <td class="px-6 py-3">{{ (int) $student->weeks_paid }} minggu</td>
+                            @endif
+                            @if ($filters['type'] !== 'kas')
+                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_berbagi, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_masjid, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $student->infaq_berbagi + (float) $student->infaq_masjid, 0, ',', '.') }}</td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr class="border-t border-[#E2E8F0]">
+                            <td colspan="10" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada data siswa pada periode ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($recap->hasPages())
+            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $recap->links() }}</div>
+        @endif
+    </div>
+
     {{-- Kas --}}
+    @if ($showCash)
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
             <div>
@@ -108,8 +188,10 @@
             <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $cashPayments->links() }}</div>
         @endif
     </div>
+    @endif
 
     {{-- Infaq --}}
+    @if ($showInfaq)
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
             <div>
@@ -165,4 +247,5 @@
             <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $infaqPayments->links() }}</div>
         @endif
     </div>
+    @endif
 @endsection

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\FinanceReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\CashPayment;
 use App\Models\InfaqPayment;
 use App\Models\Student;
+use App\Support\FinanceRecap;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller
 {
@@ -17,13 +20,11 @@ class FinanceController extends Controller
      */
     public function index(Request $request): View
     {
-        $from = $request->filled('from')
-            ? (string) $request->query('from')
-            : now()->startOfMonth()->toDateString();
-        $to = $request->filled('to')
-            ? (string) $request->query('to')
-            : now()->toDateString();
-        $class = trim((string) $request->query('class'));
+        $filters = FinanceRecap::filters($request);
+
+        $from = $filters['from'];
+        $to = $filters['to'];
+        $class = $filters['class'];
 
         $cashPayments = CashPayment::query()
             ->with(['student', 'recordedBy'])
@@ -45,15 +46,18 @@ class FinanceController extends Controller
             ->paginate(10, ['*'], 'infaq_page')
             ->withQueryString();
 
+        $recap = FinanceRecap::students($filters)
+            ->paginate(10, ['*'], 'rekap_page')
+            ->withQueryString();
+
         return view('admin.finance.index', [
             'cashPayments' => $cashPayments,
             'infaqPayments' => $infaqPayments,
+            'recap' => $recap,
             'classes' => Student::query()->select('class')->distinct()->orderBy('class')->pluck('class'),
-            'filters' => [
-                'from' => $from,
-                'to' => $to,
-                'class' => $class,
-            ],
+            'filters' => $filters,
+            'showCash' => $filters['type'] !== FinanceReportExport::TYPE_INFAQ,
+            'showInfaq' => $filters['type'] !== FinanceReportExport::TYPE_KAS,
             'totals' => [
                 'cash_paid' => (float) CashPayment::query()
                     ->where('status', CashPayment::STATUS_PAID)
@@ -80,5 +84,19 @@ class FinanceController extends Controller
                     ->sum('amount_masjid'),
             ],
         ]);
+    }
+
+    /**
+     * Export the per-student finance recap as an XLSX file.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = FinanceRecap::filters($request);
+
+        $students = FinanceRecap::students($filters)->get();
+
+        $filename = 'rekap-keuangan-'.$filters['from'].'-sd-'.$filters['to'].'.xlsx';
+
+        return (new FinanceReportExport($students, $filters['type']))->download($filename);
     }
 }

@@ -40,6 +40,7 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::resource('schedules', AdminScheduleController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::get('/finance', [AdminFinanceController::class, 'index'])->name('finance.index');
+        Route::get('/finance/export', [AdminFinanceController::class, 'export'])->name('finance.export');
     });
 
 Route::middleware(['auth', 'role:TREASURER'])
