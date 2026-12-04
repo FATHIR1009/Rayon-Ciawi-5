@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Position;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,7 @@ class LoginController extends Controller
     private function resolveStudentUser(LoginRequest $request): User
     {
         $student = Student::query()
-            ->with('user')
+            ->with(['user', 'position'])
             ->where('nis', $request->string('nis')->toString())
             ->first();
 
@@ -80,7 +81,7 @@ class LoginController extends Controller
                 $user = User::create([
                     'username' => $student->nis,
                     'password' => str()->random(32),
-                    'role' => User::ROLE_STUDENT,
+                    'role' => Position::roleForName($student->position?->name),
                 ]);
 
                 $student->update(['user_id' => $user->id]);
@@ -89,7 +90,7 @@ class LoginController extends Controller
             });
         }
 
-        if ($user->role !== User::ROLE_STUDENT) {
+        if (! $user->isStudentAccount()) {
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
@@ -126,7 +127,7 @@ class LoginController extends Controller
             ]);
         }
 
-        if ($user->role === User::ROLE_STUDENT) {
+        if ($user->isStudentAccount()) {
             Auth::logout();
             $request->hitRateLimiter();
 

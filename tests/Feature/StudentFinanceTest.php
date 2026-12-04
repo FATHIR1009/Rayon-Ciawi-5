@@ -176,6 +176,7 @@ class StudentFinanceTest extends TestCase
         CashPayment::factory()->create([
             'student_id' => $student->id,
             'amount' => 5000,
+            'week_number' => 1,
             'status' => CashPayment::STATUS_PAID,
             'payment_date' => now()->toDateString(),
         ]);
@@ -183,6 +184,7 @@ class StudentFinanceTest extends TestCase
         CashPayment::factory()->create([
             'student_id' => $student->id,
             'amount' => 5000,
+            'week_number' => 2,
             'status' => CashPayment::STATUS_UNPAID,
             'payment_date' => now()->toDateString(),
         ]);

@@ -1,6 +1,5 @@
 @php
     $isEdit = isset($student);
-    $selectedPosition = old('position_id', $isEdit ? $student->position_id : null);
 @endphp
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -39,17 +38,11 @@
     </div>
 
     <div>
-        <label for="position_id" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Jabatan</label>
-        <select id="position_id" name="position_id"
-                class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
-            <option value="">Anggota (tanpa jabatan)</option>
-            @foreach ($positions as $position)
-                <option value="{{ $position->id }}" @selected((int) $selectedPosition === $position->id)>{{ $position->name }}</option>
-            @endforeach
-        </select>
-        @error('position_id')
-            <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
-        @enderror
+        <label class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Jabatan</label>
+        <div class="flex h-[42px] items-center rounded-lg border border-[#E2E8F0] bg-[#F1F4F8] px-3 text-[13px] text-[#6B7C96]">
+            {{ $isEdit ? ($student->position?->name ?? 'Anggota') : 'Ditentukan oleh Sekretaris' }}
+        </div>
+        <p class="mt-1.5 text-[11px] text-[#6B7C96]">Jabatan anggota dikelola oleh Sekretaris.</p>
     </div>
 
     <div class="sm:col-span-2">

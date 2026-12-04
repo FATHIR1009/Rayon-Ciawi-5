@@ -6,7 +6,13 @@ use App\Http\Controllers\Admin\PositionController as AdminPositionController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Duta\DashboardController as DutaDashboardController;
+use App\Http\Controllers\Duta\PicketReportController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Reports\PicketHistoryController;
+use App\Http\Controllers\Secretary\DashboardController as SecretaryDashboardController;
+use App\Http\Controllers\Secretary\ScheduleController as SecretaryScheduleController;
+use App\Http\Controllers\Secretary\StructureController as SecretaryStructureController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\FinanceController as StudentFinanceController;
 use App\Http\Controllers\Student\InfaqController as StudentInfaqController;
@@ -36,8 +42,13 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('students', AdminStudentController::class)->except('show');
-        Route::resource('positions', AdminPositionController::class)->only(['index', 'store', 'update', 'destroy']);
-        Route::resource('schedules', AdminScheduleController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('/positions', [AdminPositionController::class, 'index'])->name('positions.index');
+        Route::put('/positions/bendahara', [AdminPositionController::class, 'updateBendahara'])->name('positions.bendahara');
+
+        Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
+
+        Route::get('/picket-reports', [PicketHistoryController::class, 'index'])->name('picket-reports.index');
 
         Route::get('/finance', [AdminFinanceController::class, 'index'])->name('finance.index');
         Route::get('/finance/export-pdf', [AdminFinanceController::class, 'exportPdf'])->name('finance.export-pdf');
@@ -62,6 +73,36 @@ Route::middleware(['auth', 'role:TREASURER'])
         Route::get('/reports/export', [TreasurerReportController::class, 'export'])->name('reports.export');
     });
 
+Route::middleware(['auth', 'role:SECRETARY'])
+    ->prefix('secretary')
+    ->name('secretary.')
+    ->group(function () {
+        Route::get('/dashboard', [SecretaryDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/structure', [SecretaryStructureController::class, 'index'])->name('structure.index');
+        Route::post('/structure/positions', [SecretaryStructureController::class, 'store'])->name('structure.store');
+        Route::put('/structure/positions/{position}', [SecretaryStructureController::class, 'update'])->name('structure.update');
+        Route::delete('/structure/positions/{position}', [SecretaryStructureController::class, 'destroy'])->name('structure.destroy');
+        Route::put('/structure/members/{student}', [SecretaryStructureController::class, 'updateMember'])->name('structure.members.update');
+
+        Route::get('/schedules', [SecretaryScheduleController::class, 'index'])->name('schedules.index');
+        Route::post('/schedules', [SecretaryScheduleController::class, 'store'])->name('schedules.store');
+        Route::put('/schedules/{schedule}', [SecretaryScheduleController::class, 'update'])->name('schedules.update');
+        Route::delete('/schedules/{schedule}', [SecretaryScheduleController::class, 'destroy'])->name('schedules.destroy');
+
+        Route::get('/picket-reports', [PicketHistoryController::class, 'index'])->name('picket-reports.index');
+    });
+
+Route::middleware(['auth', 'role:DUTA_KEBERSIHAN'])
+    ->prefix('duta-kebersihan')
+    ->name('duta.')
+    ->group(function () {
+        Route::get('/dashboard', [DutaDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/reports', [PicketReportController::class, 'index'])->name('reports.index');
+        Route::post('/reports', [PicketReportController::class, 'store'])->name('reports.store');
+    });
+
 Route::middleware(['auth', 'role:STUDENT'])
     ->prefix('student')
     ->name('student.')
@@ -69,7 +110,7 @@ Route::middleware(['auth', 'role:STUDENT'])
         Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
     });
 
-Route::middleware(['auth', 'role:STUDENT,TREASURER'])
+Route::middleware(['auth', 'role:STUDENT,TREASURER,SECRETARY,DUTA_KEBERSIHAN'])
     ->prefix('student')
     ->name('student.')
     ->group(function () {

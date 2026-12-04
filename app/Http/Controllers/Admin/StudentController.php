@@ -70,9 +70,7 @@ class StudentController extends Controller
      */
     public function create(): View
     {
-        return view('admin.students.create', [
-            'positions' => Position::orderBy('name')->get(),
-        ]);
+        return view('admin.students.create');
     }
 
     /**
@@ -81,18 +79,17 @@ class StudentController extends Controller
     public function store(StoreStudentRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $position = $this->resolvePosition($data['position_id'] ?? null);
 
-        DB::transaction(function () use ($data, $position) {
+        DB::transaction(function () use ($data) {
             $user = User::create([
                 'username' => $data['nis'],
                 'password' => Str::random(32),
-                'role' => $this->roleFor($position),
+                'role' => User::ROLE_STUDENT,
             ]);
 
             Student::create([
                 'user_id' => $user->id,
-                'position_id' => $position?->id,
+                'position_id' => null,
                 'nis' => $data['nis'],
                 'name' => $data['name'],
                 'class' => $data['class'],
@@ -112,7 +109,6 @@ class StudentController extends Controller
     {
         return view('admin.students.edit', [
             'student' => $student->load('position'),
-            'positions' => Position::orderBy('name')->get(),
         ]);
     }
 
@@ -122,18 +118,12 @@ class StudentController extends Controller
     public function update(UpdateStudentRequest $request, Student $student): RedirectResponse
     {
         $data = $request->validated();
-        $position = $this->resolvePosition($data['position_id'] ?? null);
 
-        DB::transaction(function () use ($data, $student, $position) {
-            $student->update([
-                'position_id' => $position?->id,
-                'name' => $data['name'],
-                'class' => $data['class'],
-                'bio' => $data['bio'] ?? null,
-            ]);
-
-            $student->user?->update(['role' => $this->roleFor($position)]);
-        });
+        $student->update([
+            'name' => $data['name'],
+            'class' => $data['class'],
+            'bio' => $data['bio'] ?? null,
+        ]);
 
         return redirect()
             ->route('admin.students.index')
@@ -156,19 +146,5 @@ class StudentController extends Controller
         return redirect()
             ->route('admin.students.index')
             ->with('status', 'Data siswa dipindahkan ke arsip dan akun loginnya dinonaktifkan.');
-    }
-
-    private function resolvePosition(?int $positionId): ?Position
-    {
-        return $positionId ? Position::find($positionId) : null;
-    }
-
-    private function roleFor(?Position $position): string
-    {
-        if ($position && Str::contains(Str::lower($position->name), 'bendahara')) {
-            return User::ROLE_TREASURER;
-        }
-
-        return User::ROLE_STUDENT;
     }
 }

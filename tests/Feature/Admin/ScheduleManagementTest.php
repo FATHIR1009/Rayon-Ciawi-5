@@ -19,72 +19,34 @@ class ScheduleManagementTest extends TestCase
 
     public function test_admin_can_view_schedules(): void
     {
-        $schedule = Schedule::factory()->create(['day' => 'Senin', 'task_type' => 'Piket Rayon']);
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Senin', 'task_type' => 'Piket Rayon']);
+        Student::factory()->create(['name' => 'Ahmad Syarif']);
+        $schedule->students()->attach(Student::first()->id);
 
         $this->actingAs($this->admin())
-            ->get(route('admin.schedules.index', ['edit' => $schedule->id]))
+            ->get(route('admin.schedules.index'))
             ->assertOk()
-            ->assertSee('Piket Rayon');
+            ->assertSee('Piket Rayon')
+            ->assertSee('Ahmad Syarif');
     }
 
-    public function test_admin_can_create_schedule_with_students(): void
+    public function test_admin_cannot_mutate_schedules(): void
     {
-        $students = Student::factory()->count(2)->create();
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Senin']);
+        $admin = $this->admin();
 
-        $response = $this->actingAs($this->admin())->post(route('admin.schedules.store'), [
+        $this->actingAs($admin)->post('/admin/schedules', [
             'day' => 'Selasa',
-            'task_type' => 'Kamar Mandi',
-            'location_detail' => 'Gedung A Lantai 2',
-            'student_ids' => $students->pluck('id')->all(),
-        ]);
-
-        $response->assertRedirect(route('admin.schedules.index'));
-
-        $schedule = Schedule::where('task_type', 'Kamar Mandi')->first();
-
-        $this->assertNotNull($schedule);
-        $this->assertSame(2, $schedule->students()->count());
-    }
-
-    public function test_admin_can_update_schedule_and_sync_students(): void
-    {
-        $schedule = Schedule::factory()->create(['day' => 'Senin']);
-        $first = Student::factory()->create();
-        $second = Student::factory()->create();
-        $schedule->students()->sync([$first->id]);
-
-        $response = $this->actingAs($this->admin())
-            ->put(route('admin.schedules.update', $schedule), [
-                'day' => 'Rabu',
-                'task_type' => 'Piket Kelas',
-                'student_ids' => [$second->id],
-            ]);
-
-        $response->assertRedirect(route('admin.schedules.index'));
-
-        $schedule->refresh();
-        $this->assertSame('Rabu', $schedule->day);
-        $this->assertSame([$second->id], $schedule->students()->pluck('students.id')->all());
-    }
-
-    public function test_admin_can_delete_schedule(): void
-    {
-        $schedule = Schedule::factory()->create();
-
-        $this->actingAs($this->admin())
-            ->delete(route('admin.schedules.destroy', $schedule))
-            ->assertRedirect(route('admin.schedules.index'));
-
-        $this->assertDatabaseMissing('schedules', ['id' => $schedule->id]);
-    }
-
-    public function test_invalid_day_is_rejected(): void
-    {
-        $response = $this->actingAs($this->admin())->post(route('admin.schedules.store'), [
-            'day' => 'Libur',
             'task_type' => 'Piket Rayon',
-        ]);
+        ])->assertStatus(405);
 
-        $response->assertSessionHasErrors('day');
+        $this->actingAs($admin)->put('/admin/schedules/'.$schedule->id, [
+            'day' => 'Rabu',
+            'task_type' => 'Piket Rayon',
+        ])->assertNotFound();
+
+        $this->actingAs($admin)->delete('/admin/schedules/'.$schedule->id)->assertNotFound();
+
+        $this->assertDatabaseHas('schedules', ['id' => $schedule->id, 'day' => 'Senin']);
     }
 }

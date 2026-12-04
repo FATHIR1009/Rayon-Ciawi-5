@@ -17,69 +17,85 @@ class PositionManagementTest extends TestCase
         return User::factory()->create(['role' => User::ROLE_ADMIN]);
     }
 
-    public function test_admin_can_view_positions(): void
+    public function test_admin_can_view_positions_and_members(): void
     {
         $position = Position::create(['name' => 'Ketua Rayon']);
-        Student::factory()->create(['position_id' => $position->id]);
+        Student::factory()->create(['position_id' => $position->id, 'name' => 'Ahmad Syarif']);
 
         $this->actingAs($this->admin())
-            ->get(route('admin.positions.index', ['edit' => $position->id]))
+            ->get(route('admin.positions.index'))
             ->assertOk()
-            ->assertSee('Ketua Rayon');
+            ->assertSee('Ketua Rayon')
+            ->assertSee('Ahmad Syarif');
     }
 
-    public function test_admin_can_create_position(): void
+    public function test_admin_cannot_create_or_change_positions(): void
     {
-        $response = $this->actingAs($this->admin())
-            ->post(route('admin.positions.store'), ['name' => 'Kedutaan Gizi']);
+        $position = Position::create(['name' => 'Sekretaris']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/positions', ['name' => 'Kedutaan Gizi'])->assertStatus(405);
+        $this->actingAs($admin)->put('/admin/positions/'.$position->id, ['name' => 'Baru'])->assertNotFound();
+        $this->actingAs($admin)->delete('/admin/positions/'.$position->id)->assertNotFound();
+
+        $this->assertDatabaseMissing('positions', ['name' => 'Kedutaan Gizi']);
+        $this->assertDatabaseHas('positions', ['id' => $position->id, 'name' => 'Sekretaris']);
+    }
+
+    public function test_admin_can_assign_up_to_two_bendahara(): void
+    {
+        $bendahara = Position::create(['name' => 'Bendahara']);
+        $students = Student::factory()->count(2)->create();
+
+        $response = $this->actingAs($this->admin())->put(route('admin.positions.bendahara'), [
+            'bendahara_ids' => $students->pluck('id')->all(),
+        ]);
 
         $response->assertRedirect(route('admin.positions.index'));
-        $this->assertDatabaseHas('positions', ['name' => 'Kedutaan Gizi']);
+        $response->assertSessionHasNoErrors();
+
+        foreach ($students as $student) {
+            $this->assertSame($bendahara->id, $student->fresh()->position_id);
+            $this->assertSame(User::ROLE_TREASURER, $student->user->fresh()->role);
+        }
     }
 
-    public function test_position_name_must_be_unique(): void
+    public function test_more_than_two_bendahara_are_rejected(): void
     {
-        Position::create(['name' => 'Sekretaris']);
+        Position::create(['name' => 'Bendahara']);
+        $students = Student::factory()->count(3)->create();
 
         $response = $this->actingAs($this->admin())
-            ->post(route('admin.positions.store'), ['name' => 'Sekretaris']);
-
-        $response->assertSessionHasErrors('name');
-        $this->assertSame(1, Position::where('name', 'Sekretaris')->count());
-    }
-
-    public function test_admin_can_update_position(): void
-    {
-        $position = Position::create(['name' => 'Lama']);
-
-        $response = $this->actingAs($this->admin())
-            ->put(route('admin.positions.update', $position), ['name' => 'Baru']);
+            ->from(route('admin.positions.index'))
+            ->put(route('admin.positions.bendahara'), [
+                'bendahara_ids' => $students->pluck('id')->all(),
+            ]);
 
         $response->assertRedirect(route('admin.positions.index'));
-        $this->assertDatabaseHas('positions', ['id' => $position->id, 'name' => 'Baru']);
+        $response->assertSessionHasErrors('bendahara_ids');
+        $this->assertSame(0, Student::whereNotNull('position_id')->count());
     }
 
-    public function test_position_used_by_student_cannot_be_deleted(): void
+    public function test_removing_bendahara_restores_student_role(): void
     {
-        $position = Position::create(['name' => 'Bendahara']);
-        Student::factory()->create(['position_id' => $position->id]);
-
-        $response = $this->actingAs($this->admin())
-            ->delete(route('admin.positions.destroy', $position));
-
-        $response->assertRedirect(route('admin.positions.index'));
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('positions', ['id' => $position->id]);
-    }
-
-    public function test_unused_position_can_be_deleted(): void
-    {
-        $position = Position::create(['name' => 'Kedutaan Ibadah']);
+        $bendahara = Position::create(['name' => 'Bendahara']);
+        $student = Student::factory()->create(['position_id' => $bendahara->id]);
+        $student->user->update(['role' => User::ROLE_TREASURER]);
 
         $this->actingAs($this->admin())
-            ->delete(route('admin.positions.destroy', $position))
+            ->put(route('admin.positions.bendahara'), ['bendahara_ids' => []])
             ->assertRedirect(route('admin.positions.index'));
 
-        $this->assertDatabaseMissing('positions', ['id' => $position->id]);
+        $this->assertNull($student->fresh()->position_id);
+        $this->assertSame(User::ROLE_STUDENT, $student->user->fresh()->role);
+    }
+
+    public function test_secretary_cannot_access_admin_position_pages(): void
+    {
+        $secretary = User::factory()->create(['role' => User::ROLE_SECRETARY]);
+
+        $this->actingAs($secretary)
+            ->get(route('admin.positions.index'))
+            ->assertForbidden();
     }
 }

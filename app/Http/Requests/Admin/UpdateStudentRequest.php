@@ -24,7 +24,6 @@ class UpdateStudentRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'class' => ['required', 'string', 'max:50'],
-            'position_id' => ['nullable', 'integer', 'exists:positions,id'],
             'bio' => ['nullable', 'string', 'max:150'],
         ];
     }
@@ -39,7 +38,6 @@ class UpdateStudentRequest extends FormRequest
         return [
             'name.required' => 'Nama siswa wajib diisi.',
             'class.required' => 'Kelas wajib diisi.',
-            'position_id.exists' => 'Jabatan yang dipilih tidak valid.',
             'bio.max' => 'Bio maksimal 150 karakter.',
         ];
     }

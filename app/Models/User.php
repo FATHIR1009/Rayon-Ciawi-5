@@ -24,6 +24,21 @@ class User extends Authenticatable
 
     public const ROLE_STUDENT = 'STUDENT';
 
+    public const ROLE_SECRETARY = 'SECRETARY';
+
+    public const ROLE_DUTA_KEBERSIHAN = 'DUTA_KEBERSIHAN';
+
+    /**
+     * Roles that are attached to a student profile and sign in using a NIS.
+     *
+     * @var array<int, string>
+     */
+    public const STUDENT_ROLES = [
+        self::ROLE_STUDENT,
+        self::ROLE_SECRETARY,
+        self::ROLE_DUTA_KEBERSIHAN,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -66,6 +81,24 @@ class User extends Authenticatable
         return $this->role === self::ROLE_STUDENT;
     }
 
+    public function isSecretary(): bool
+    {
+        return $this->role === self::ROLE_SECRETARY;
+    }
+
+    public function isDutaKebersihan(): bool
+    {
+        return $this->role === self::ROLE_DUTA_KEBERSIHAN;
+    }
+
+    /**
+     * Determine whether the account signs in through the student (NIS) tab.
+     */
+    public function isStudentAccount(): bool
+    {
+        return in_array($this->role, self::STUDENT_ROLES, true);
+    }
+
     /**
      * Dashboard URL that matches the user's role.
      */
@@ -74,6 +107,8 @@ class User extends Authenticatable
         return match ($this->role) {
             self::ROLE_ADMIN => route('admin.dashboard'),
             self::ROLE_TREASURER => route('treasurer.dashboard'),
+            self::ROLE_SECRETARY => route('secretary.dashboard'),
+            self::ROLE_DUTA_KEBERSIHAN => route('duta.dashboard'),
             default => route('student.dashboard'),
         };
     }

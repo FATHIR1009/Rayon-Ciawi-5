@@ -135,6 +135,62 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_secretary_can_login_with_nis_only(): void
+    {
+        $user = $this->makeStudent('12209003', User::ROLE_SECRETARY);
+
+        $response = $this->post('/login', [
+            'mode' => 'student',
+            'nis' => '12209003',
+        ]);
+
+        $response->assertRedirect(route('secretary.dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_duta_kebersihan_can_login_with_nis_only(): void
+    {
+        $user = $this->makeStudent('12209006', User::ROLE_DUTA_KEBERSIHAN);
+
+        $response = $this->post('/login', [
+            'mode' => 'student',
+            'nis' => '12209006',
+        ]);
+
+        $response->assertRedirect(route('duta.dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_secretary_cannot_login_through_staff_tab(): void
+    {
+        $this->makeStudent('12209003', User::ROLE_SECRETARY);
+
+        $response = $this->from('/login')->post('/login', [
+            'mode' => 'staff',
+            'login' => '12209003',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('login');
+        $this->assertGuest();
+    }
+
+    public function test_duta_kebersihan_cannot_login_through_staff_tab(): void
+    {
+        $this->makeStudent('12209006', User::ROLE_DUTA_KEBERSIHAN);
+
+        $response = $this->from('/login')->post('/login', [
+            'mode' => 'staff',
+            'login' => '12209006',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('login');
+        $this->assertGuest();
+    }
+
     public function test_login_fails_with_wrong_password(): void
     {
         $this->makeUser(User::ROLE_ADMIN, 'admin');

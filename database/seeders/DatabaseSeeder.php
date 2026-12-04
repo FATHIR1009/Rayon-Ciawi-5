@@ -50,10 +50,10 @@ class DatabaseSeeder extends Seeder
         $studentsData = [
             ['username' => 'ahmad', 'role' => 'STUDENT', 'nis' => '12209001', 'name' => 'Ahmad Syarif', 'class' => 'XII PPLG 1', 'position' => 'Ketua Rayon'],
             ['username' => 'siti', 'role' => 'STUDENT', 'nis' => '12209002', 'name' => 'Siti Fatimah', 'class' => 'XII PPLG 2', 'position' => 'Wakil Ketua'],
-            ['username' => 'budi', 'role' => 'STUDENT', 'nis' => '12209003', 'name' => 'Budi Setiawan', 'class' => 'XI TJKT 1', 'position' => 'Sekretaris'],
+            ['username' => 'budi', 'role' => 'SECRETARY', 'nis' => '12209003', 'name' => 'Budi Setiawan', 'class' => 'XI TJKT 1', 'position' => 'Sekretaris'],
             ['username' => 'rina', 'role' => 'TREASURER', 'nis' => '12209004', 'name' => 'Rina Herlina', 'class' => 'XI PPLG 1', 'position' => 'Bendahara'],
             ['username' => 'fajar', 'role' => 'STUDENT', 'nis' => '12209005', 'name' => 'Fajar Hidayat', 'class' => 'XI DKV 1', 'position' => 'Kedutaan Gizi'],
-            ['username' => 'andi', 'role' => 'STUDENT', 'nis' => '12209006', 'name' => 'Andi Wijaya', 'class' => 'X PPLG 1', 'position' => 'Kedutaan Kebersihan'],
+            ['username' => 'andi', 'role' => 'DUTA_KEBERSIHAN', 'nis' => '12209006', 'name' => 'Andi Wijaya', 'class' => 'X PPLG 1', 'position' => 'Kedutaan Kebersihan'],
             ['username' => 'rizky', 'role' => 'STUDENT', 'nis' => '12209007', 'name' => 'Rizky Pratama', 'class' => 'X TJKT 2', 'position' => 'Kedutaan Keamanan'],
             ['username' => 'luqman', 'role' => 'STUDENT', 'nis' => '12209008', 'name' => 'M. Luqman', 'class' => 'XI PPLG 2', 'position' => 'Kedutaan Ibadah'],
         ];
@@ -82,6 +82,7 @@ class DatabaseSeeder extends Seeder
 
         // 4. Schedules & schedule_students
         $seninRayon = Schedule::create([
+            'type' => Schedule::TYPE_RAYON,
             'day' => 'Senin',
             'task_type' => 'Piket Rayon',
             'location_detail' => null,
@@ -89,18 +90,44 @@ class DatabaseSeeder extends Seeder
         $seninRayon->students()->attach([$students[0]->id, $students[1]->id]);
 
         $selasaRayon = Schedule::create([
+            'type' => Schedule::TYPE_RAYON,
             'day' => 'Selasa',
             'task_type' => 'Piket Rayon',
             'location_detail' => null,
         ]);
         $selasaRayon->students()->attach([$students[2]->id, $students[3]->id]);
 
+        $rabuRayon = Schedule::create([
+            'type' => Schedule::TYPE_RAYON,
+            'day' => 'Rabu',
+            'task_type' => 'Piket Rayon',
+            'location_detail' => null,
+        ]);
+        $rabuRayon->students()->attach([$students[4]->id, $students[5]->id]);
+
+        $kamisRayon = Schedule::create([
+            'type' => Schedule::TYPE_RAYON,
+            'day' => 'Kamis',
+            'task_type' => 'Piket Rayon',
+            'location_detail' => null,
+        ]);
+        $kamisRayon->students()->attach([$students[6]->id]);
+
+        $jumatRayon = Schedule::create([
+            'type' => Schedule::TYPE_RAYON,
+            'day' => 'Jumat',
+            'task_type' => 'Piket Rayon',
+            'location_detail' => null,
+        ]);
+        $jumatRayon->students()->attach([$students[7]->id]);
+
         $kamarMandi1 = Schedule::create([
+            'type' => Schedule::TYPE_BATHROOM,
             'day' => 'Bulanan',
             'task_type' => 'Kamar Mandi',
             'location_detail' => 'Gedung A, Lantai 2, Pintu 3',
         ]);
-        $kamarMandi1->students()->attach([$students[4]->id, $students[5]->id]);
+        $kamarMandi1->students()->attach([$students[2]->id, $students[3]->id]);
 
         // 5. Sample Cash & Infaq Payments (recorded_by = Bendahara / Rina)
         $treasurerId = $users[3]->id;

@@ -20,13 +20,13 @@ class RoleAccessTest extends TestCase
         ]);
     }
 
-    private function makeStudentUser(string $username = 'ahmad'): User
+    private function makeStudentUser(string $username = 'ahmad', string $role = User::ROLE_STUDENT): User
     {
-        $user = $this->makeUser(User::ROLE_STUDENT, $username);
+        $user = $this->makeUser($role, $username);
 
         Student::create([
             'user_id' => $user->id,
-            'nis' => '12209001',
+            'nis' => fake()->unique()->numerify('12209###'),
             'name' => 'Ahmad Syarif',
             'class' => 'XII PPLG 1',
         ]);
@@ -39,6 +39,8 @@ class RoleAccessTest extends TestCase
         $this->get('/admin/dashboard')->assertRedirect(route('login'));
         $this->get('/treasurer/dashboard')->assertRedirect(route('login'));
         $this->get('/student/dashboard')->assertRedirect(route('login'));
+        $this->get('/secretary/dashboard')->assertRedirect(route('login'));
+        $this->get('/duta-kebersihan/dashboard')->assertRedirect(route('login'));
     }
 
     public function test_admin_can_access_admin_dashboard(): void
@@ -68,6 +70,24 @@ class RoleAccessTest extends TestCase
             ->assertOk();
     }
 
+    public function test_secretary_can_access_secretary_dashboard(): void
+    {
+        $secretary = $this->makeStudentUser('budi', User::ROLE_SECRETARY);
+
+        $this->actingAs($secretary)
+            ->get('/secretary/dashboard')
+            ->assertOk();
+    }
+
+    public function test_duta_kebersihan_can_access_their_dashboard(): void
+    {
+        $duta = $this->makeStudentUser('andi', User::ROLE_DUTA_KEBERSIHAN);
+
+        $this->actingAs($duta)
+            ->get('/duta-kebersihan/dashboard')
+            ->assertOk();
+    }
+
     public function test_student_cannot_access_admin_dashboard(): void
     {
         $student = $this->makeStudentUser();
@@ -93,5 +113,41 @@ class RoleAccessTest extends TestCase
         $this->actingAs($admin)
             ->get('/treasurer/dashboard')
             ->assertForbidden();
+    }
+
+    public function test_secretary_and_duta_are_denied_each_others_area(): void
+    {
+        $secretary = $this->makeStudentUser('budi', User::ROLE_SECRETARY);
+        $duta = $this->makeStudentUser('andi', User::ROLE_DUTA_KEBERSIHAN);
+
+        $this->actingAs($secretary)
+            ->get('/duta-kebersihan/dashboard')
+            ->assertForbidden();
+
+        $this->actingAs($duta)
+            ->get('/secretary/dashboard')
+            ->assertForbidden();
+    }
+
+    public function test_new_student_roles_can_access_shared_student_pages(): void
+    {
+        $secretary = $this->makeStudentUser('budi', User::ROLE_SECRETARY);
+        $duta = $this->makeStudentUser('andi', User::ROLE_DUTA_KEBERSIHAN);
+
+        $this->actingAs($secretary)
+            ->get('/student/profile')
+            ->assertOk();
+
+        $this->actingAs($secretary)
+            ->get('/student/finance')
+            ->assertOk();
+
+        $this->actingAs($duta)
+            ->get('/student/schedule')
+            ->assertOk();
+
+        $this->actingAs($duta)
+            ->get('/student/finance')
+            ->assertOk();
     }
 }

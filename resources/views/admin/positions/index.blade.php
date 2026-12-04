@@ -2,52 +2,60 @@
 
 @section('title', 'Struktur Organisasi')
 @section('heading', 'Struktur Organisasi')
-@section('subheading', 'Kelola jabatan pengurus rayon dan jumlah anggotanya')
+@section('subheading', 'Lihat susunan pengurus rayon. Admin hanya dapat mengatur jabatan Bendahara.')
 
 @section('content')
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div class="xl:col-span-1">
+        <div class="space-y-4 xl:col-span-1">
             <div class="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
-                <h2 class="text-[14px] font-bold text-[#1E2B49]">
-                    {{ $editing ? 'Edit Jabatan' : 'Tambah Jabatan' }}
-                </h2>
-                <p class="mt-0.5 text-[11px] text-[#6B7C96]">
-                    {{ $editing ? 'Perbarui nama jabatan yang dipilih.' : 'Buat jabatan baru untuk struktur rayon.' }}
-                </p>
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-[14px] font-bold text-[#1E2B49]">Atur Bendahara</h2>
+                        <p class="mt-0.5 text-[11px] text-[#6B7C96]">Pilih maksimal 2 siswa sebagai Bendahara.</p>
+                    </div>
+                    <span class="rounded-full bg-[#10B981]/10 px-2.5 py-1 text-[10px] font-bold text-[#10B981]">Admin</span>
+                </div>
 
-                <form method="POST"
-                      action="{{ $editing ? route('admin.positions.update', $editing) : route('admin.positions.store') }}"
-                      class="mt-5">
+                <form method="POST" action="{{ route('admin.positions.bendahara') }}" class="mt-5" data-bendahara-form>
                     @csrf
-                    @if ($editing)
-                        @method('PUT')
-                    @endif
+                    @method('PUT')
 
-                    <label for="name" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Nama Jabatan</label>
-                    <input type="text" id="name" name="name" maxlength="50" required
-                           value="{{ old('name', $editing?->name) }}"
-                           placeholder="Contoh: Kedutaan Kebersihan"
-                           class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
-                    @error('name')
+                    <div class="max-h-[340px] space-y-1 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F1F4F8]/50 p-2">
+                        @forelse ($students as $student)
+                            <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-white">
+                                <input type="checkbox" name="bendahara_ids[]" value="{{ $student->id }}"
+                                       @checked(in_array($student->id, $bendaharaIds, true))
+                                       class="h-4 w-4 rounded border-[#E2E8F0] text-[#10B981] focus:ring-[#10B981]">
+                                <span class="text-[12px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
+                                <span class="ml-auto text-[10px] text-[#6B7C96]">{{ $student->position?->name ?? 'Anggota' }}</span>
+                            </label>
+                        @empty
+                            <p class="px-2 py-3 text-center text-[11px] text-[#6B7C96]">Belum ada siswa.</p>
+                        @endforelse
+                    </div>
+
+                    @error('bendahara_ids')
+                        <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                    @enderror
+                    @error('bendahara_ids.*')
                         <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
                     @enderror
 
-                    <div class="mt-5 flex gap-2">
-                        <button type="submit" class="flex-1 rounded-lg bg-[#E8863A] px-4 py-2 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">
-                            {{ $editing ? 'Simpan Perubahan' : 'Tambah Jabatan' }}
-                        </button>
-                        @if ($editing)
-                            <a href="{{ route('admin.positions.index') }}" class="flex items-center rounded-lg border border-[#E2E8F0] px-4 text-[12px] font-semibold text-[#6B7C96] hover:text-[#1E2B49]">Batal</a>
-                        @endif
-                    </div>
+                    <p class="mt-3 text-[11px] text-[#6B7C96]" data-bendahara-hint>
+                        {{ count($bendaharaIds) }} dari 2 Bendahara dipilih.
+                    </p>
+
+                    <button type="submit" class="mt-4 w-full rounded-lg bg-[#10B981] px-4 py-2 text-[12px] font-bold text-white transition hover:bg-[#0f9f74]">
+                        Simpan Bendahara
+                    </button>
                 </form>
             </div>
 
-            <div class="mt-4 rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+            <div class="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
                 <h2 class="text-[14px] font-bold text-[#1E2B49]">Bagan Ringkas</h2>
                 <p class="mt-0.5 text-[11px] text-[#6B7C96]">Jumlah anggota per jabatan.</p>
                 <div class="mt-4 space-y-2.5">
-                    @foreach ($positions->sortByDesc('students_count')->take(5) as $position)
+                    @foreach ($positions->sortByDesc('students_count')->take(6) as $position)
                         <div class="flex items-center justify-between gap-3">
                             <span class="truncate text-[12px] font-semibold text-[#1E2B49]">{{ $position->name }}</span>
                             <span class="shrink-0 rounded-md bg-[#304970]/10 px-2 py-0.5 text-[10px] font-bold text-[#304970]">{{ $position->students_count }} siswa</span>
@@ -57,51 +65,57 @@
             </div>
         </div>
 
-        <div class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm xl:col-span-2">
-            <div class="border-b border-[#E2E8F0] px-6 py-4">
-                <h2 class="text-[14px] font-bold text-[#1E2B49]">Daftar Jabatan</h2>
-                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Total {{ $positions->count() }} jabatan terdaftar.</p>
-            </div>
+        <div class="space-y-4 xl:col-span-2">
+            @forelse ($positions as $position)
+                <div class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+                    <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-3">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-[13px] font-bold text-[#1E2B49]">{{ $position->name }}</h2>
+                            @if ($position->isBendahara())
+                                <span class="rounded-full bg-[#10B981]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#10B981]">Admin</span>
+                            @endif
+                        </div>
+                        <span class="rounded-md bg-[#E8863A]/10 px-2 py-1 text-[10px] font-bold text-[#E8863A]">{{ $position->students_count }} anggota</span>
+                    </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[520px] text-left text-[12px]">
-                    <thead>
-                        <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                            <th class="px-6 py-3 font-bold">Jabatan</th>
-                            <th class="px-6 py-3 font-bold">Anggota</th>
-                            <th class="px-6 py-3 text-right font-bold">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($positions as $position)
-                            <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                                <td class="px-6 py-3 font-semibold">{{ $position->name }}</td>
-                                <td class="px-6 py-3">{{ $position->students_count }} siswa</td>
-                                <td class="px-6 py-3">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('admin.positions.index', ['edit' => $position->id]) }}"
-                                           class="rounded-md border border-[#E2E8F0] px-3 py-1.5 text-[11px] font-semibold text-[#304970] transition hover:border-[#304970]">Edit</a>
-                                        <form method="POST" action="{{ route('admin.positions.destroy', $position) }}"
-                                              data-confirm-form
-                                              data-confirm-title="Hapus jabatan?"
-                                              data-confirm-message="Jabatan {{ $position->name }} akan dihapus permanen."
-                                              data-confirm-label="Ya, Hapus"
-                                              data-confirm-tone="red">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
+                    <div class="flex flex-wrap gap-1.5 px-6 py-4">
+                        @forelse ($position->students as $student)
+                            <span class="rounded-md bg-[#304970]/10 px-2.5 py-1 text-[11px] font-semibold text-[#304970]">{{ $student->name }}</span>
                         @empty
-                            <tr class="border-t border-[#E2E8F0]">
-                                <td colspan="3" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada jabatan.</td>
-                            </tr>
+                            <span class="text-[11px] italic text-[#6B7C96]">Belum ada anggota pada jabatan ini.</span>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
+                    </div>
+                </div>
+            @empty
+                <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-14 text-center">
+                    <p class="text-[13px] font-semibold text-[#1E2B49]">Belum ada jabatan.</p>
+                    <p class="mt-1 text-[11px] text-[#6B7C96]">Struktur anggota akan tampil setelah Sekretaris menyusunnya.</p>
+                </div>
+            @endforelse
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.querySelectorAll('form[data-bendahara-form]').forEach((form) => {
+            const checkboxes = Array.from(form.querySelectorAll('input[name="bendahara_ids[]"]'));
+            const hint = form.querySelector('[data-bendahara-hint]');
+
+            const refresh = () => {
+                const checked = checkboxes.filter((checkbox) => checkbox.checked);
+
+                checkboxes.forEach((checkbox) => {
+                    checkbox.disabled = ! checkbox.checked && checked.length >= 2;
+                });
+
+                if (hint) {
+                    hint.textContent = `${checked.length} dari 2 Bendahara dipilih.`;
+                }
+            };
+
+            checkboxes.forEach((checkbox) => checkbox.addEventListener('change', refresh));
+            refresh();
+        });
+    </script>
+@endpush

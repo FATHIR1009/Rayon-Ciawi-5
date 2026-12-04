@@ -4,86 +4,99 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Position;
+use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PositionController extends Controller
 {
     /**
-     * Display positions and the inline create/edit form.
+     * Display the organization structure in read-only mode.
      */
-    public function index(Request $request): View
+    public function index(): View
     {
-        $editing = null;
+        $positions = Position::query()
+            ->with(['students' => fn ($query) => $query->orderBy('name')])
+            ->withCount('students')
+            ->orderBy('name')
+            ->get();
 
-        if ($request->integer('edit') > 0) {
-            $editing = Position::find($request->integer('edit'));
-        }
+        $bendahara = $positions->first(fn (Position $position) => $position->isBendahara());
 
         return view('admin.positions.index', [
-            'positions' => Position::withCount('students')->orderBy('name')->get(),
-            'editing' => $editing,
+            'positions' => $positions,
+            'students' => Student::query()->with('position')->orderBy('name')->get(),
+            'bendaharaPosition' => $bendahara,
+            'bendaharaIds' => $bendahara?->students->pluck('id')->all() ?? [],
         ]);
     }
 
     /**
-     * Store a new position.
+     * Assign up to two students as treasurer (admin-only control).
      */
-    public function store(Request $request): RedirectResponse
+    public function updateBendahara(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', Rule::unique('positions', 'name')],
+            'bendahara_ids' => ['nullable', 'array', 'max:2'],
+            'bendahara_ids.*' => ['integer', 'exists:students,id'],
         ], [
-            'name.unique' => 'Nama jabatan sudah ada.',
+            'bendahara_ids.max' => 'Bendahara maksimal 2 orang.',
+            'bendahara_ids.*.exists' => 'Siswa yang dipilih tidak valid.',
         ]);
 
-        Position::create($data);
+        $selectedIds = collect($data['bendahara_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        DB::transaction(function () use ($selectedIds) {
+            $bendahara = Position::query()
+                ->whereRaw('LOWER(name) LIKE ?', ['%bendahara%'])
+                ->first() ?? Position::create(['name' => 'Bendahara']);
+
+            $anggota = Position::query()
+                ->whereRaw('LOWER(name) LIKE ?', ['%anggota%'])
+                ->first();
+
+            $currentBendaharaIds = Student::query()
+                ->where('position_id', $bendahara->id)
+                ->pluck('id');
+
+            $removedIds = $currentBendaharaIds->diff($selectedIds);
+
+            if ($removedIds->isNotEmpty()) {
+                Student::query()
+                    ->whereIn('id', $removedIds)
+                    ->update(['position_id' => $anggota?->id]);
+
+                Student::query()
+                    ->whereIn('id', $removedIds)
+                    ->with('user')
+                    ->get()
+                    ->each(fn (Student $student) => $student->user?->update([
+                        'role' => Position::roleForName($anggota?->name),
+                    ]));
+            }
+
+            if ($selectedIds->isNotEmpty()) {
+                Student::query()
+                    ->whereIn('id', $selectedIds)
+                    ->update(['position_id' => $bendahara->id]);
+
+                Student::query()
+                    ->whereIn('id', $selectedIds)
+                    ->with('user')
+                    ->get()
+                    ->each(fn (Student $student) => $student->user?->update([
+                        'role' => Position::roleForName($bendahara->name),
+                    ]));
+            }
+        });
 
         return redirect()
             ->route('admin.positions.index')
-            ->with('status', 'Jabatan berhasil ditambahkan.');
-    }
-
-    /**
-     * Update an existing position.
-     */
-    public function update(Request $request, Position $position): RedirectResponse
-    {
-        $data = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('positions', 'name')->ignore($position->id),
-            ],
-        ], [
-            'name.unique' => 'Nama jabatan sudah ada.',
-        ]);
-
-        $position->update($data);
-
-        return redirect()
-            ->route('admin.positions.index')
-            ->with('status', 'Jabatan berhasil diperbarui.');
-    }
-
-    /**
-     * Delete a position that is not used by any student.
-     */
-    public function destroy(Position $position): RedirectResponse
-    {
-        if ($position->students()->exists()) {
-            return redirect()
-                ->route('admin.positions.index')
-                ->with('error', 'Jabatan masih dipakai siswa. Pindahkan siswa terlebih dahulu.');
-        }
-
-        $position->delete();
-
-        return redirect()
-            ->route('admin.positions.index')
-            ->with('status', 'Jabatan berhasil dihapus.');
+            ->with('status', 'Pengaturan Bendahara berhasil disimpan.');
     }
 }

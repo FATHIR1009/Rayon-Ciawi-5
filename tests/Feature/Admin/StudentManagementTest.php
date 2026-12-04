@@ -34,13 +34,10 @@ class StudentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Tambah Siswa');
 
-        $position = Position::create(['name' => 'Ketua Rayon']);
-
         $response = $this->actingAs($this->admin())->post(route('admin.students.store'), [
             'nis' => '12209001',
             'name' => 'Ahmad Syarif',
             'class' => 'XII PPLG 1',
-            'position_id' => $position->id,
             'bio' => 'Siswa aktif',
         ]);
 
@@ -49,7 +46,7 @@ class StudentManagementTest extends TestCase
         $this->assertDatabaseHas('students', [
             'nis' => '12209001',
             'name' => 'Ahmad Syarif',
-            'position_id' => $position->id,
+            'position_id' => null,
         ]);
 
         $user = User::where('username', '12209001')->first();
@@ -59,21 +56,18 @@ class StudentManagementTest extends TestCase
         $this->assertSame($user->id, Student::where('nis', '12209001')->first()->user_id);
     }
 
-    public function test_bendahara_position_creates_treasurer_account(): void
+    public function test_admin_cannot_change_student_position_from_student_form(): void
     {
-        $position = Position::create(['name' => 'Bendahara']);
+        $position = Position::create(['name' => 'Ketua Rayon']);
+        $student = Student::factory()->create();
 
-        $this->actingAs($this->admin())->post(route('admin.students.store'), [
-            'nis' => '12209004',
-            'name' => 'Rina Herlina',
-            'class' => 'XI PPLG 1',
+        $this->actingAs($this->admin())->put(route('admin.students.update', $student), [
+            'name' => 'Nama Baru',
+            'class' => 'XII TJKT 2',
             'position_id' => $position->id,
-        ]);
+        ])->assertRedirect(route('admin.students.index'));
 
-        $this->assertSame(
-            User::ROLE_TREASURER,
-            User::where('username', '12209004')->first()->role,
-        );
+        $this->assertNull($student->fresh()->position_id);
     }
 
     public function test_nis_must_be_unique(): void
@@ -96,7 +90,6 @@ class StudentManagementTest extends TestCase
     public function test_admin_can_update_student(): void
     {
         $student = Student::factory()->create();
-        $position = Position::create(['name' => 'Wakil Ketua']);
 
         $this->actingAs($this->admin())
             ->get(route('admin.students.edit', $student))
@@ -106,7 +99,6 @@ class StudentManagementTest extends TestCase
         $response = $this->actingAs($this->admin())->put(route('admin.students.update', $student), [
             'name' => 'Nama Baru',
             'class' => 'XII TJKT 2',
-            'position_id' => $position->id,
         ]);
 
         $response->assertRedirect(route('admin.students.index'));
@@ -115,7 +107,6 @@ class StudentManagementTest extends TestCase
 
         $this->assertSame('Nama Baru', $student->name);
         $this->assertSame('XII TJKT 2', $student->class);
-        $this->assertSame($position->id, $student->position_id);
     }
 
     public function test_admin_can_archive_student_and_revoke_account(): void

@@ -32,12 +32,12 @@
                 <div>
                     <label for="from" class="mb-1.5 block text-[11px] font-bold text-[#1E2B49]">Dari Tanggal</label>
                     <input type="date" id="from" name="from" value="{{ $filters['from'] }}"
-                           class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                    class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
                 </div>
                 <div>
                     <label for="to" class="mb-1.5 block text-[11px] font-bold text-[#1E2B49]">Sampai Tanggal</label>
                     <input type="date" id="to" name="to" value="{{ $filters['to'] }}"
-                           class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                    class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
                 </div>
                 <div>
                     <label for="class" class="mb-1.5 block text-[11px] font-bold text-[#1E2B49]">Kelas</label>

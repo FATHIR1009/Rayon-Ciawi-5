@@ -21,12 +21,16 @@
     $roleLabel = match ($user?->role) {
         \App\Models\User::ROLE_ADMIN => 'Pembimbing Siswa',
         \App\Models\User::ROLE_TREASURER => 'Bendahara',
+        \App\Models\User::ROLE_SECRETARY => 'Sekretaris',
+        \App\Models\User::ROLE_DUTA_KEBERSIHAN => 'Duta Kebersihan',
         default => 'Siswa',
     };
 
     $roleBadge = match ($user?->role) {
         \App\Models\User::ROLE_ADMIN => 'bg-[#E8863A]/10 text-[#E8863A]',
         \App\Models\User::ROLE_TREASURER => 'bg-[#10B981]/10 text-[#10B981]',
+        \App\Models\User::ROLE_SECRETARY => 'bg-[#6366F1]/10 text-[#6366F1]',
+        \App\Models\User::ROLE_DUTA_KEBERSIHAN => 'bg-[#0EA5E9]/10 text-[#0EA5E9]',
         default => 'bg-[#304970]/10 text-[#304970]',
     };
 
@@ -36,7 +40,23 @@
             ['label' => 'Data Siswa', 'route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'users'],
             ['label' => 'Struktur Organisasi', 'route' => 'admin.positions.index', 'active' => 'admin.positions.*', 'icon' => 'sitemap'],
             ['label' => 'Jadwal Piket', 'route' => 'admin.schedules.index', 'active' => 'admin.schedules.*', 'icon' => 'calendar'],
+            ['label' => 'Laporan Piket', 'route' => 'admin.picket-reports.index', 'active' => 'admin.picket-reports.*', 'icon' => 'report'],
             ['label' => 'Keuangan', 'route' => 'admin.finance.index', 'active' => 'admin.finance.*', 'icon' => 'wallet'],
+        ],
+        \App\Models\User::ROLE_SECRETARY => [
+            ['label' => 'Dashboard', 'route' => 'secretary.dashboard', 'active' => 'secretary.dashboard', 'icon' => 'grid'],
+            ['label' => 'Struktur Anggota', 'route' => 'secretary.structure.index', 'active' => 'secretary.structure.*', 'icon' => 'sitemap'],
+            ['label' => 'Jadwal Piket', 'route' => 'secretary.schedules.index', 'active' => 'secretary.schedules.*', 'icon' => 'calendar'],
+            ['label' => 'Laporan Piket', 'route' => 'secretary.picket-reports.index', 'active' => 'secretary.picket-reports.*', 'icon' => 'report'],
+            ['label' => 'Keuangan Saya', 'route' => 'student.finance.index', 'active' => 'student.finance.*', 'icon' => 'wallet'],
+            ['label' => 'Profil & Pengaturan', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user'],
+        ],
+        \App\Models\User::ROLE_DUTA_KEBERSIHAN => [
+            ['label' => 'Dashboard', 'route' => 'duta.dashboard', 'active' => 'duta.dashboard', 'icon' => 'grid'],
+            ['label' => 'Laporan Piket', 'route' => 'duta.reports.index', 'active' => 'duta.reports.*', 'icon' => 'check'],
+            ['label' => 'Jadwal Saya', 'route' => 'student.schedule.index', 'active' => 'student.schedule.*', 'icon' => 'calendar'],
+            ['label' => 'Keuangan Saya', 'route' => 'student.finance.index', 'active' => 'student.finance.*', 'icon' => 'wallet'],
+            ['label' => 'Profil & Pengaturan', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user'],
         ],
         \App\Models\User::ROLE_TREASURER => [
             ['label' => 'Dashboard', 'route' => 'treasurer.dashboard', 'active' => 'treasurer.dashboard', 'icon' => 'grid'],
