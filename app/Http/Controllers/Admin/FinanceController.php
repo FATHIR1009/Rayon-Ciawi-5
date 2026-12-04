@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exports\FinanceReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\CashPayment;
 use App\Models\InfaqPayment;
 use App\Models\Student;
 use App\Support\FinanceRecap;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller
 {
@@ -56,8 +56,8 @@ class FinanceController extends Controller
             'recap' => $recap,
             'classes' => Student::query()->select('class')->distinct()->orderBy('class')->pluck('class'),
             'filters' => $filters,
-            'showCash' => $filters['type'] !== FinanceReportExport::TYPE_INFAQ,
-            'showInfaq' => $filters['type'] !== FinanceReportExport::TYPE_KAS,
+            'showCash' => $filters['type'] !== 'infaq',
+            'showInfaq' => $filters['type'] !== 'kas',
             'totals' => [
                 'cash_paid' => (float) CashPayment::query()
                     ->where('status', CashPayment::STATUS_PAID)
@@ -87,16 +87,21 @@ class FinanceController extends Controller
     }
 
     /**
-     * Export the per-student finance recap as an XLSX file.
+     * Export the per-student finance recap as a PDF file.
      */
-    public function export(Request $request): StreamedResponse
+    public function exportPdf(Request $request): Response
     {
         $filters = FinanceRecap::filters($request);
 
         $students = FinanceRecap::students($filters)->get();
 
-        $filename = 'rekap-keuangan-'.$filters['from'].'-sd-'.$filters['to'].'.xlsx';
+        $filename = 'rekap-keuangan-'.$filters['from'].'-sd-'.$filters['to'].'.pdf';
 
-        return (new FinanceReportExport($students, $filters['type']))->download($filename);
+        return Pdf::loadView('admin.finance.pdf', [
+            'students' => $students,
+            'filters' => $filters,
+        ])
+            ->setPaper('a4', 'landscape')
+            ->download($filename);
     }
 }

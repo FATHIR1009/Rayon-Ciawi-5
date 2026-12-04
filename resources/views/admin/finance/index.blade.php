@@ -60,8 +60,8 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="submit" class="h-[38px] flex-1 rounded-lg bg-[#304970] px-4 text-[12px] font-bold text-white transition hover:bg-[#1E2B49]">Terapkan</button>
-                    <button type="submit" formaction="{{ route('admin.finance.export') }}"
-                            class="h-[38px] flex-1 rounded-lg bg-[#E8863A] px-4 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">Ekspor Excel</button>
+                    <button type="submit" formaction="{{ route('admin.finance.export-pdf') }}"
+                            class="h-[38px] flex-1 rounded-lg bg-[#E8863A] px-4 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">Ekspor PDF</button>
                 </div>
             </form>
         </div>
