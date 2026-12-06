@@ -45,6 +45,8 @@ class Student extends Model
 
     public function schedules(): BelongsToMany
     {
-        return $this->belongsToMany(Schedule::class, 'schedule_students')->withTimestamps();
+        return $this->belongsToMany(Schedule::class, 'schedule_students')
+            ->withPivot('position')
+            ->withTimestamps();
     }
 }

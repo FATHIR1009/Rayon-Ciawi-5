@@ -29,6 +29,7 @@ class Position extends Model
             Str::contains($name, 'bendahara') => User::ROLE_TREASURER,
             Str::contains($name, 'sekretaris') => User::ROLE_SECRETARY,
             Str::contains($name, 'kebersihan') => User::ROLE_DUTA_KEBERSIHAN,
+            Str::contains($name, 'adiwiyata') => User::ROLE_DUTA_KEBERSIHAN,
             default => User::ROLE_STUDENT,
         };
     }
