@@ -29,12 +29,21 @@ class User extends Authenticatable
     public const ROLE_DUTA_KEBERSIHAN = 'DUTA_KEBERSIHAN';
 
     /**
+     * Initial password for a student account: the student's own NIS.
+     */
+    public static function initialPasswordFor(string $nis): string
+    {
+        return $nis;
+    }
+
+    /**
      * Roles that are attached to a student profile and sign in using a NIS.
      *
      * @var array<int, string>
      */
     public const STUDENT_ROLES = [
         self::ROLE_STUDENT,
+        self::ROLE_TREASURER,
         self::ROLE_SECRETARY,
         self::ROLE_DUTA_KEBERSIHAN,
     ];

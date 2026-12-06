@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -70,7 +71,7 @@ class LoginController extends Controller
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'nis' => 'NIS tidak ditemukan. Hubungi Pembimbing Siswa untuk mendaftarkan akun Anda.',
+                'nis' => 'NIS atau password salah.',
             ]);
         }
 
@@ -80,7 +81,7 @@ class LoginController extends Controller
             $user = DB::transaction(function () use ($student) {
                 $user = User::create([
                     'username' => $student->nis,
-                    'password' => str()->random(32),
+                    'password' => User::initialPasswordFor($student->nis),
                     'role' => Position::roleForName($student->position?->name),
                 ]);
 
@@ -90,11 +91,11 @@ class LoginController extends Controller
             });
         }
 
-        if (! $user->isStudentAccount()) {
+        if (! $user->isStudentAccount() || ! Hash::check((string) $request->input('password'), $user->password)) {
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'nis' => 'NIS ini tidak terhubung dengan akun siswa.',
+                'nis' => 'NIS atau password salah.',
             ]);
         }
 

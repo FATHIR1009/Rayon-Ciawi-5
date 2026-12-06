@@ -6,6 +6,7 @@ use App\Models\Position;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StudentManagementTest extends TestCase
@@ -53,6 +54,7 @@ class StudentManagementTest extends TestCase
 
         $this->assertNotNull($user);
         $this->assertSame(User::ROLE_STUDENT, $user->role);
+        $this->assertTrue(Hash::check('12209001', $user->password));
         $this->assertSame($user->id, Student::where('nis', '12209001')->first()->user_id);
     }
 

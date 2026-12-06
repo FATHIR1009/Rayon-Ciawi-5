@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Position;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -22,7 +24,11 @@ class LoginTest extends TestCase
 
     private function makeStudent(string $nis = '12209001', string $role = User::ROLE_STUDENT): User
     {
-        $user = $this->makeUser($role, 'student-'.$nis);
+        $user = User::create([
+            'username' => 'student-'.$nis,
+            'password' => $nis,
+            'role' => $role,
+        ]);
 
         Student::create([
             'user_id' => $user->id,
@@ -56,27 +62,28 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($admin);
     }
 
-    public function test_treasurer_can_login_with_username(): void
+    public function test_treasurer_can_login_with_nis_and_password(): void
     {
-        $treasurer = $this->makeUser(User::ROLE_TREASURER, 'rina');
+        $treasurer = $this->makeStudent('12209004', User::ROLE_TREASURER);
 
         $response = $this->post('/login', [
-            'mode' => 'staff',
-            'login' => 'rina',
-            'password' => 'password123',
+            'mode' => 'student',
+            'nis' => '12209004',
+            'password' => '12209004',
         ]);
 
         $response->assertRedirect(route('treasurer.dashboard'));
         $this->assertAuthenticatedAs($treasurer);
     }
 
-    public function test_student_can_login_with_nis_only(): void
+    public function test_student_can_login_with_nis_and_password(): void
     {
         $user = $this->makeStudent();
 
         $response = $this->post('/login', [
             'mode' => 'student',
             'nis' => '12209001',
+            'password' => '12209001',
         ]);
 
         $response->assertRedirect(route('student.dashboard'));
@@ -88,6 +95,7 @@ class LoginTest extends TestCase
         $response = $this->from('/login')->post('/login', [
             'mode' => 'student',
             'nis' => '99999999',
+            'password' => '12209001',
         ]);
 
         $response->assertRedirect('/login');
@@ -95,11 +103,55 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_student_login_fails_with_wrong_password(): void
+    {
+        $this->makeStudent();
+
+        $response = $this->from('/login')->post('/login', [
+            'mode' => 'student',
+            'nis' => '12209001',
+            'password' => 'password-salah',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('nis');
+        $this->assertGuest();
+    }
+
+    public function test_student_login_creates_account_with_default_password(): void
+    {
+        $position = Position::create(['name' => 'Sekretaris']);
+
+        Student::create([
+            'position_id' => $position->id,
+            'nis' => '12209009',
+            'name' => 'Siswa Baru',
+            'class' => 'X PPLG 1',
+        ]);
+
+        $response = $this->post('/login', [
+            'mode' => 'student',
+            'nis' => '12209009',
+            'password' => '12209009',
+        ]);
+
+        $response->assertRedirect(route('secretary.dashboard'));
+        $this->assertAuthenticated();
+
+        $this->assertDatabaseHas('users', [
+            'username' => '12209009',
+            'role' => User::ROLE_SECRETARY,
+        ]);
+
+        $user = User::where('username', '12209009')->firstOrFail();
+        $this->assertTrue(Hash::check('12209009', $user->password));
+    }
+
     public function test_student_cannot_login_through_staff_tab(): void
     {
         $user = User::create([
             'username' => '12209001',
-            'password' => 'password123',
+            'password' => '12209001',
             'role' => User::ROLE_STUDENT,
         ]);
 
@@ -113,7 +165,7 @@ class LoginTest extends TestCase
         $response = $this->from('/login')->post('/login', [
             'mode' => 'staff',
             'login' => '12209001',
-            'password' => 'password123',
+            'password' => '12209001',
         ]);
 
         $response->assertRedirect('/login');
@@ -121,40 +173,57 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_treasurer_cannot_login_through_student_tab(): void
+    public function test_treasurer_can_login_through_student_tab(): void
+    {
+        $treasurer = $this->makeStudent('12209004', User::ROLE_TREASURER);
+
+        $response = $this->post('/login', [
+            'mode' => 'student',
+            'nis' => '12209004',
+            'password' => '12209004',
+        ]);
+
+        $response->assertRedirect(route('treasurer.dashboard'));
+        $this->assertAuthenticatedAs($treasurer);
+    }
+
+    public function test_treasurer_cannot_login_through_staff_tab(): void
     {
         $this->makeStudent('12209004', User::ROLE_TREASURER);
 
         $response = $this->from('/login')->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209004',
+            'mode' => 'staff',
+            'login' => '12209004',
+            'password' => '12209004',
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('nis');
+        $response->assertSessionHasErrors('login');
         $this->assertGuest();
     }
 
-    public function test_secretary_can_login_with_nis_only(): void
+    public function test_secretary_can_login_with_nis_and_password(): void
     {
         $user = $this->makeStudent('12209003', User::ROLE_SECRETARY);
 
         $response = $this->post('/login', [
             'mode' => 'student',
             'nis' => '12209003',
+            'password' => '12209003',
         ]);
 
         $response->assertRedirect(route('secretary.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_duta_kebersihan_can_login_with_nis_only(): void
+    public function test_duta_kebersihan_can_login_with_nis_and_password(): void
     {
         $user = $this->makeStudent('12209006', User::ROLE_DUTA_KEBERSIHAN);
 
         $response = $this->post('/login', [
             'mode' => 'student',
             'nis' => '12209006',
+            'password' => '12209006',
         ]);
 
         $response->assertRedirect(route('duta.dashboard'));
@@ -168,7 +237,7 @@ class LoginTest extends TestCase
         $response = $this->from('/login')->post('/login', [
             'mode' => 'staff',
             'login' => '12209003',
-            'password' => 'password123',
+            'password' => '12209003',
         ]);
 
         $response->assertRedirect('/login');
@@ -183,7 +252,7 @@ class LoginTest extends TestCase
         $response = $this->from('/login')->post('/login', [
             'mode' => 'staff',
             'login' => '12209006',
-            'password' => 'password123',
+            'password' => '12209006',
         ]);
 
         $response->assertRedirect('/login');

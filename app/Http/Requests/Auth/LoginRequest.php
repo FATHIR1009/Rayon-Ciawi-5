@@ -28,6 +28,7 @@ class LoginRequest extends FormRequest
         if ($this->isStudentLogin()) {
             return [
                 'nis' => ['required', 'string', 'max:20'],
+                'password' => ['required', 'string'],
             ];
         }
 

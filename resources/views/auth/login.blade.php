@@ -276,11 +276,11 @@
 
         <div class="card">
             <h1 class="card-title">Login Rayon Ciawi 5</h1>
-            <p class="card-subtitle">Masuk dengan NIS atau akun petugas</p>
+            <p class="card-subtitle">Masuk dengan NIS atau akun admin</p>
 
             <div class="tabs" role="tablist">
                 <button type="button" class="tab" data-tab="student" role="tab">Siswa</button>
-                <button type="button" class="tab" data-tab="staff" role="tab">Admin / Bendahara</button>
+                <button type="button" class="tab" data-tab="staff" role="tab">Admin</button>
             </div>
 
             <form method="POST" action="{{ route('login') }}" novalidate>
@@ -308,7 +308,30 @@
                         @enderror
                     </div>
 
-                    <p class="hint">Cukup masukkan NIS Anda, sistem akan membuka dashboard siswa secara otomatis.</p>
+                    <div class="field {{ $errors->has('password') ? 'has-error' : '' }}">
+                        <label for="student_password">Password</label>
+                        <div class="input-wrap">
+                            <input
+                                type="password"
+                                id="student_password"
+                                name="password"
+                                placeholder="Masukkan password"
+                                autocomplete="current-password"
+                                @if ($activeMode !== 'student') disabled @endif
+                            >
+                            <button type="button" class="toggle-password" data-toggle-password aria-label="Tampilkan password">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                        @error('password')
+                            <p class="field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <p class="hint">Masukkan NIS dan password akun Anda. Password awal adalah NIS dan dapat diubah melalui menu Profil.</p>
                 </div>
 
                 <div data-panel="staff" @if ($activeMode !== 'staff') hidden @endif>

@@ -13,7 +13,6 @@ use App\Support\AcademicYear;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -83,7 +82,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'username' => $data['nis'],
-                'password' => Str::random(32),
+                'password' => User::initialPasswordFor($data['nis']),
                 'role' => User::ROLE_STUDENT,
             ]);
 
@@ -99,7 +98,7 @@ class StudentController extends Controller
 
         return redirect()
             ->route('admin.students.index')
-            ->with('status', 'Data siswa berhasil ditambahkan. Siswa dapat login menggunakan NIS.');
+            ->with('status', 'Data siswa berhasil ditambahkan. Siswa dapat login menggunakan NIS (password awal: NIS).');
     }
 
     /**

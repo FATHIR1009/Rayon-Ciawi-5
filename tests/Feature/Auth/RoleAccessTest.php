@@ -133,6 +133,7 @@ class RoleAccessTest extends TestCase
     {
         $secretary = $this->makeStudentUser('budi', User::ROLE_SECRETARY);
         $duta = $this->makeStudentUser('andi', User::ROLE_DUTA_KEBERSIHAN);
+        $treasurer = $this->makeStudentUser('rina', User::ROLE_TREASURER);
 
         $this->actingAs($secretary)
             ->get('/student/profile')
@@ -147,6 +148,14 @@ class RoleAccessTest extends TestCase
             ->assertOk();
 
         $this->actingAs($duta)
+            ->get('/student/finance')
+            ->assertOk();
+
+        $this->actingAs($treasurer)
+            ->get('/student/profile')
+            ->assertOk();
+
+        $this->actingAs($treasurer)
             ->get('/student/finance')
             ->assertOk();
     }
