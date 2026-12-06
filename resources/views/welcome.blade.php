@@ -84,114 +84,34 @@
     <section id="struktur" class="py-20" style="background-color: var(--color-bg-light);">
         <div class="container mx-auto px-4 text-center">
             <h2 class="text-3xl font-bold text-navy mb-2">Struktur Organisasi</h2>
-            <p class="text-gray-500 text-sm mb-4">Kepengurusan Rayon Ciawi 5 Periode 2025</p>
+            <p class="text-gray-500 text-sm mb-4">Kepengurusan Rayon Ciawi 5 Periode 2026/2027</p>
             <div class="w-12 h-1 bg-orange-custom mx-auto mb-12 rounded"></div>
 
-            @php
-                // Helper function to find student by position string
-                $getStudent = function($positionName) use ($students) {
-                    $found = $students->first(function($student) use ($positionName) {
-                        return strtolower(trim($student->position->name ?? '')) == strtolower(trim($positionName));
-                    });
-                    
-                    return [
-                    'name' => $found ? $found->name : 'Nama Belum Diisi',
-                        'position' => $positionName
-                    ];
-                };
-
-                $ketua = $getStudent('Ketua Rayon');
-                $wakil = $getStudent('Wakil Ketua');
-                $sekretaris = $getStudent('Sekretaris');
-                $bendahara = $getStudent('Bendahara');
-                
-                // Assuming other positions contain "Kedutaan"
-                $kedutaanGizi = $getStudent('Kedutaan Gizi');
-                $kedutaanKebersihan = $getStudent('Kedutaan Kebersihan');
-                $kedutaanKeamanan = $getStudent('Kedutaan Keamanan');
-                $kedutaanIbadah = $getStudent('Kedutaan Ibadah');
-            @endphp
-
-            <!-- Tree Layout -->
-            <div class="flex flex-col items-center">
-                
-                <!-- Ketua -->
-                <div class="bg-white rounded-xl shadow p-6 w-56 flex flex-col items-center z-10 relative">
-                    <div class="w-12 h-12 bg-gray-300 rounded-full mb-3"></div>
-                    <div class="text-navy font-bold text-sm">{{ $ketua['position'] }}</div>
-                    <div class="text-gray-500 text-xs">{{ $ketua['name'] }}</div>
-                </div>
-
-                <div class="tree-line-vertical"></div>
-
-                <!-- Horizontal Line for Wakil, Sek, Ben -->
-                <div class="w-[50%] md:w-[60%] border-t border-gray-400 relative">
-                    <!-- vertical lines down -->
-                    <div class="absolute left-0 top-0 h-6 border-l border-gray-400"></div>
-                    <div class="absolute left-1/2 top-0 h-6 border-l border-gray-400 -ml-[0.5px]"></div>
-                    <div class="absolute right-0 top-0 h-6 border-r border-gray-400"></div>
-                </div>
-
-                <!-- Row 2: Wakil, Sekretaris, Bendahara -->
-                <div class="flex justify-center w-full max-w-3xl space-x-4 md:space-x-12 mt-6 z-10 relative">
-                    <!-- Wakil -->
-                    <div class="bg-white rounded-xl shadow p-6 w-52 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $wakil['position'] }}</div>
-                        <div class="text-gray-500 text-xs">{{ $wakil['name'] }}</div>
+            <div class="mx-auto grid max-w-5xl grid-cols-1 gap-5 text-left sm:grid-cols-2 lg:grid-cols-3">
+                @forelse ($positions as $position)
+                    <div class="rounded-xl border bg-white p-5 shadow {{ $loop->first ? 'border-orange-custom ring-2 ring-orange-custom/30' : 'border-gray-100' }}">
+                        <div class="flex items-start justify-between gap-3">
+                            <h3 class="text-sm font-bold text-navy">{{ $position->name }}</h3>
+                            <span class="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600">
+                                {{ $position->students->count() }}
+                            </span>
+                        </div>
+                        <ul class="mt-3 space-y-1.5">
+                            @forelse ($position->students as $student)
+                                <li class="flex items-start gap-2 text-xs text-gray-500">
+                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-custom"></span>
+                                    <span>{{ $student->name }}</span>
+                                </li>
+                            @empty
+                                <li class="text-xs italic text-gray-400">Belum ada anggota.</li>
+                            @endforelse
+                        </ul>
                     </div>
-                    <!-- Sekretaris -->
-                    <div class="bg-white rounded-xl shadow p-6 w-52 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $sekretaris['position'] }}</div>
-                        <div class="text-gray-500 text-xs">{{ $sekretaris['name'] }}</div>
-                    </div>
-                    <!-- Bendahara -->
-                    <div class="bg-white rounded-xl shadow p-6 w-52 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $bendahara['position'] }}</div>
-                        <div class="text-gray-500 text-xs">{{ $bendahara['name'] }}</div>
-                    </div>
-                </div>
-
-                <!-- Connect Row 2 to Row 3 (from center) -->
-                <div class="tree-line-vertical mt-4"></div>
-
-                <div class="w-[70%] md:w-[80%] border-t border-gray-400 relative">
-                     <div class="absolute left-0 top-0 h-6 border-l border-gray-400"></div>
-                     <div class="absolute left-[33%] top-0 h-6 border-l border-gray-400 -ml-[0.5px]"></div>
-                     <div class="absolute left-[66%] top-0 h-6 border-l border-gray-400 -ml-[0.5px]"></div>
-                     <div class="absolute right-0 top-0 h-6 border-r border-gray-400"></div>
-                </div>
-
-                <!-- Row 3: Kedutaan -->
-                <div class="flex justify-center w-full max-w-5xl space-x-2 md:space-x-6 mt-6 z-10 relative flex-wrap md:flex-nowrap gap-y-4 md:gap-y-0">
-                    <!-- Gizi -->
-                    <div class="bg-white rounded-xl shadow p-6 w-48 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $kedutaanGizi['position'] }}</div>
-                        <div class="text-gray-500 text-xs text-center">{{ $kedutaanGizi['name'] }}</div>
-                    </div>
-                    <!-- Kebersihan -->
-                    <div class="bg-white rounded-xl shadow p-6 w-48 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $kedutaanKebersihan['position'] }}</div>
-                        <div class="text-gray-500 text-xs text-center">{{ $kedutaanKebersihan['name'] }}</div>
-                    </div>
-                    <!-- Keamanan -->
-                    <div class="bg-white rounded-xl shadow p-6 w-48 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $kedutaanKeamanan['position'] }}</div>
-                        <div class="text-gray-500 text-xs text-center">{{ $kedutaanKeamanan['name'] }}</div>
-                    </div>
-                    <!-- Ibadah -->
-                    <div class="bg-white rounded-xl shadow p-6 w-48 flex flex-col items-center">
-                        <div class="w-10 h-10 bg-gray-300 rounded-full mb-3"></div>
-                        <div class="text-navy font-bold text-sm">{{ $kedutaanIbadah['position'] }}</div>
-                        <div class="text-gray-500 text-xs text-center">{{ $kedutaanIbadah['name'] }}</div>
-                    </div>
-                </div>
-
+                @empty
+                    <p class="col-span-full rounded-xl border border-dashed border-gray-200 bg-white px-6 py-10 text-center text-sm text-gray-400">
+                        Data struktur organisasi belum tersedia.
+                    </p>
+                @endforelse
             </div>
         </div>
     </section>
@@ -200,12 +120,87 @@
     <section id="jadwal" class="py-20 bg-white">
         <div class="container mx-auto px-4 lg:px-20">
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-bold text-navy mb-2">{{ $focusIsToday ? 'Piket Hari Ini' : 'Piket Berikutnya' }}</h2>
+                <p class="text-gray-500 text-sm">Jadwal piket rayon dan kamar mandi</p>
+                <div class="w-12 h-1 bg-orange-custom mx-auto mt-4 rounded"></div>
+            </div>
+
+            <div class="mb-4 flex flex-wrap items-center justify-center gap-2">
+                <span class="rounded-full bg-navy px-4 py-1.5 text-sm font-bold text-white">
+                    {{ $focusLabel }}
+                </span>
+                <span class="rounded-full bg-orange-100 px-4 py-1.5 text-xs font-bold text-orange-600">
+                    Minggu ke-{{ $focusWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}
+                </span>
+                <span class="rounded-full bg-gray-100 px-4 py-1.5 text-xs font-semibold text-gray-600">
+                    {{ $focusWeekRange }}
+                </span>
+            </div>
+
+            <p class="mx-auto mb-10 max-w-xl text-center text-xs leading-relaxed text-gray-500">
+                Tugas rayon bergilir otomatis setiap Senin dalam siklus {{ \App\Support\PicketWeek::WEEKS }} minggu.
+                Saat ini putaran ke-{{ $focusWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}.
+            </p>
+
+            <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+                <div class="overflow-hidden rounded-xl border border-gray-100 shadow">
+                    <div class="bg-navy px-6 py-4 text-white">
+                        <h3 class="text-lg font-bold">Piket Rayon</h3>
+                        <p class="text-xs text-gray-300">{{ $focusLabel }}</p>
+                    </div>
+                    @if ($rayonFocus && $rayonFocus['students']->isNotEmpty())
+                        <ul class="divide-y divide-gray-100">
+                            @foreach ($rayonFocus['students'] as $petugas)
+                                <li class="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
+                                    <span class="text-sm text-gray-700">{{ $petugas['name'] }}</span>
+                                    @if ($petugas['task'])
+                                        <span class="rounded bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-600">{{ $petugas['task'] }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal rayon.</p>
+                    @endif
+                </div>
+
+                <div class="overflow-hidden rounded-xl border border-gray-100 shadow">
+                    <div class="bg-navy px-6 py-4 text-white">
+                        <h3 class="text-lg font-bold">Piket Kamar Mandi</h3>
+                        <p class="text-xs text-gray-300">{{ $focusLabel }}</p>
+                    </div>
+                    @if ($bathroomFocus->isNotEmpty())
+                        <div class="divide-y divide-gray-100">
+                            @foreach ($bathroomFocus as $room)
+                                <div class="px-6 py-3">
+                                    <p class="text-xs font-semibold text-navy">{{ $room['room'] }}</p>
+                                    <p class="mt-1 text-xs text-gray-500">{{ $room['students']->join(', ') }}</p>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal kamar mandi.</p>
+                    @endif
+                </div>
+            </div>
+
+            <details class="group mt-10 overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4">
+                    <div>
+                        <p class="text-sm font-bold text-navy">Lihat jadwal lengkap</p>
+                        <p class="text-xs text-gray-500">Seluruh hari dan seluruh kamar mandi</p>
+                    </div>
+                    <span class="text-xs font-bold text-orange-custom group-open:hidden">Buka</span>
+                    <span class="hidden text-xs font-bold text-orange-custom group-open:inline">Tutup</span>
+                </summary>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-gray-100 p-6">
                 <!-- Jadwal Mingguan -->
                 <div class="rounded-xl overflow-hidden shadow border border-gray-100">
                     <div class="bg-navy text-white px-6 py-4">
                         <h3 class="font-bold text-lg">Jadwal Mingguan Rayon</h3>
-                        <p class="text-xs text-gray-300">Pembagian tugas harian rayon</p>
+                        <p class="text-xs text-gray-300">Pembagian tugas harian rayon, tugas berputar tiap minggu</p>
                     </div>
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
@@ -215,26 +210,29 @@
                             </tr>
                         </thead>
                         <tbody class="text-gray-700">
-                            <tr class="border-b">
-                                <td class="py-3 px-6 font-bold text-navy">Senin</td>
-                                <td class="py-3 px-6">Arya, dika, Garizah</td>
-                            </tr>
-                            <tr class="border-b bg-gray-50">
-                                <td class="py-3 px-6 font-bold text-navy">Selasa</td>
-                                <td class="py-3 px-6">Gita, Haris, Indah</td>
-                            </tr>
-                            <tr class="border-b">
-                                <td class="py-3 px-6 font-bold text-navy">Rabu</td>
-                                <td class="py-3 px-6">Laras, Maman, Naufal</td>
-                            </tr>
-                            <tr class="border-b bg-gray-50">
-                                <td class="py-3 px-6 font-bold text-navy">Kamis</td>
-                                <td class="py-3 px-6">Qori, Rian, Soni</td>
-                            </tr>
-                            <tr>
-                                <td class="py-3 px-6 font-bold text-navy">Jumat</td>
-                                <td class="py-3 px-6">Vina, Wawan, Yanto</td>
-                            </tr>
+                            @forelse ($rayonDays as $rayon)
+                                <tr class="{{ $loop->even ? 'bg-gray-50' : '' }} border-b">
+                                    <td class="px-6 py-3 align-top font-bold text-navy">{{ $rayon['day'] }}</td>
+                                    <td class="px-6 py-3">
+                                        <div class="flex flex-wrap gap-x-3 gap-y-1.5">
+                                            @forelse ($rayon['students'] as $petugas)
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <span>{{ $petugas['name'] }}</span>
+                                                    @if ($petugas['task'])
+                                                        <span class="rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-orange-600">{{ $petugas['task'] }}</span>
+                                                    @endif
+                                                </span>
+                                            @empty
+                                                <span class="text-xs italic text-gray-400">Belum ada petugas</span>
+                                            @endforelse
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="2" class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal rayon.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -242,47 +240,41 @@
                 <!-- Jadwal Bulanan Kamar Mandi -->
                 <div class="rounded-xl overflow-hidden shadow border border-gray-100">
                     <div class="bg-navy text-white px-6 py-4">
-                        <h3 class="font-bold text-lg">Jadwal Bulanan Kamar Mandi</h3>
-                        <p class="text-xs text-gray-300">Tugas dan lokasi kamar mandi</p>
+                        <h3 class="font-bold text-lg">Jadwal Piket Kamar Mandi</h3>
+                        <p class="text-xs text-gray-300">Pembagian petugas dan lokasi kamar mandi</p>
                     </div>
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr class="bg-navy text-white">
-                                <th class="py-3 px-6 font-semibold w-1/3">Nama Siswa</th>
-                                <th class="py-3 px-6 font-semibold w-1/3">Tugas</th>
-                                <th class="py-3 px-6 font-semibold">Lokasi</th>
+                                <th class="w-2/5 py-3 px-6 font-semibold">Lokasi</th>
+                                <th class="py-3 px-6 font-semibold">Hari &amp; Petugas</th>
                             </tr>
                         </thead>
                         <tbody class="text-gray-700">
-                            <tr class="border-b">
-                                <td class="py-3 px-6">Dedi, Fahri</td>
-                                <td class="py-3 px-6">dinding dan lantai</td>
-                                <td class="py-3 px-6 text-xs">Gedung A, Lantai 2, Pintu 3</td>
-                            </tr>
-                            <tr class="border-b bg-gray-50">
-                                <td class="py-3 px-6">Joko, Kevin</td>
-                                <td class="py-3 px-6">Membersihkan dinding</td>
-                                <td class="py-3 px-6 text-xs">Gedung B, Lantai 1, Pintu 1</td>
-                            </tr>
-                            <tr class="border-b">
-                                <td class="py-3 px-6">Opik, Putra</td>
-                                <td class="py-3 px-6">Kloset dan lantai</td>
-                                <td class="py-3 px-6 text-xs">Gedung C, Lantai 3, Pintu 2</td>
-                            </tr>
-                            <tr class="border-b bg-gray-50">
-                                <td class="py-3 px-6">Taufik, Udin</td>
-                                <td class="py-3 px-6">Membersihkan gayung dan ember</td>
-                                <td class="py-3 px-6 text-xs">Gedung D, Lantai 1, Pintu 4</td>
-                            </tr>
-                            <tr>
-                                <td class="py-3 px-6">Zaki, Aris</td>
-                                <td class="py-3 px-6">ember dan gayung</td>
-                                <td class="py-3 px-6 text-xs">Gedung E, Lantai 2, Pintu 5</td>
-                            </tr>
+                            @forelse ($bathroomRooms as $room)
+                                <tr class="{{ $loop->even ? 'bg-gray-50' : '' }} border-b">
+                                    <td class="px-6 py-3 align-top text-xs font-semibold text-navy">{{ $room['room'] }}</td>
+                                    <td class="px-6 py-3">
+                                        <div class="space-y-1">
+                                            @foreach ($room['days'] as $day)
+                                                <p class="text-xs">
+                                                    <span class="font-bold text-navy">{{ $day['day'] }}</span>:
+                                                    {{ $day['students']->join(', ') }}
+                                                </p>
+                                            @endforeach
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="2" class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal kamar mandi.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
-            </div>
+                </div>
+            </details>
 
         </div>
     </section>

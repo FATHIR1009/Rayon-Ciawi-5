@@ -2,17 +2,113 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Position;
 use App\Models\Schedule;
-use App\Models\Student; // Just in case we need schedules from DB later, but user says "Buat mengikuti gaya visual Figma ... Jangan membuat layout baru". Wait, schedules and galeri. For Schedule section: "Section Jadwal: Buat mengikuti gaya visual Figma yang sudah ada. Jangan membuat layout baru yang berbeda dari halaman." I will just use static data for schedules if it's complex, or if there is a schedule model... Let's just fetch everything static for schedule, or from db if Schedule model exists. Wait, I saw Schedule.php in models! I'll include it.
+use App\Models\Student;
+use App\Support\PicketDay;
+use App\Support\PicketWeek;
+use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index()
+    /**
+     * Show the public portal with the real rayon data.
+     */
+    public function index(): View
     {
-        // Get structure (students with positions)
-        // Group by position maybe, or just get all and let the view handle it.
-        $students = Student::with('position')->get();
+        $focusDate = PicketDay::focusDate();
+        $focusDay = PicketDay::focusDay();
 
-        return view('welcome', compact('students'));
+        $rayonDays = Schedule::query()
+            ->rayon()
+            ->with(['students' => fn ($query) => $query->orderBy('name')])
+            ->get()
+            ->sortBy(fn (Schedule $schedule) => array_search($schedule->day, Schedule::DAYS, true))
+            ->groupBy('day')
+            ->map(function ($schedules, string $day) {
+                $date = PicketDay::nextDateForDay($day);
+
+                return [
+                    'day' => $day,
+                    'date' => $date,
+                    'students' => $schedules
+                        ->flatMap->students
+                        ->sortBy('name')
+                        ->map(fn (Student $student) => [
+                            'name' => $student->name,
+                            'task' => $student->pivot?->position
+                                ? PicketWeek::taskFor((int) $student->pivot->position, $date ?? PicketDay::today())
+                                : null,
+                        ])
+                        ->values(),
+                ];
+            })
+            ->values();
+
+        $bathroomRooms = Schedule::query()
+            ->bathroom()
+            ->with(['students' => fn ($query) => $query->orderBy('name')])
+            ->get()
+            ->sortBy(fn (Schedule $schedule) => array_search($schedule->day, Schedule::DAYS, true))
+            ->groupBy('location_detail')
+            ->map(fn ($schedules, $room) => [
+                'room' => $room ?: 'Lingkungan rayon',
+                'days' => $schedules
+                    ->map(fn (Schedule $schedule) => [
+                        'day' => $schedule->day,
+                        'students' => $schedule->students->pluck('name'),
+                    ])
+                    ->values(),
+            ])
+            ->sortBy('room')
+            ->values();
+
+        $rayonFocus = $rayonDays->firstWhere('day', $focusDay);
+
+        $bathroomFocus = $bathroomRooms
+            ->map(function (array $room) use ($focusDay) {
+                $day = $room['days']->firstWhere('day', $focusDay);
+
+                return [
+                    'room' => $room['room'],
+                    'students' => $day['students'] ?? collect(),
+                ];
+            })
+            ->filter(fn (array $room) => $room['students']->isNotEmpty())
+            ->values();
+
+        $positionOrder = array_flip([
+            'Ketua Rayon',
+            'Wakil Ketua',
+            'Sekretaris',
+            'Bendahara',
+            'Duta Adiwiyata',
+            'Kedisiplinan - Kewargaan',
+            'Duta Gizi',
+            'Duta Kesehatan',
+            'Kerohanian',
+            'KWH - IT',
+            'Peer Counselor',
+        ]);
+
+        $positions = Position::query()
+            ->with(['students' => fn ($query) => $query->orderBy('name')])
+            ->get()
+            ->sortBy(fn (Position $position) => $positionOrder[$position->name] ?? 999)
+            ->values();
+
+        return view('welcome', [
+            'rayonDays' => $rayonDays,
+            'bathroomRooms' => $bathroomRooms,
+            'rayonFocus' => $rayonFocus,
+            'bathroomFocus' => $bathroomFocus,
+            'focusDate' => $focusDate,
+            'focusDay' => $focusDay,
+            'focusLabel' => PicketDay::label($focusDate),
+            'focusWeek' => PicketWeek::weekNumber($focusDate),
+            'focusWeekRange' => PicketWeek::weekRangeLabel($focusDate),
+            'focusIsToday' => $focusDate->isSameDay(PicketDay::today()),
+            'positions' => $positions,
+        ]);
     }
 }
