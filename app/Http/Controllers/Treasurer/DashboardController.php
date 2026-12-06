@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Treasurer;
 use App\Http\Controllers\Controller;
 use App\Models\CashPayment;
 use App\Models\InfaqPayment;
+use App\Models\Schedule;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -30,10 +31,15 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        $student = auth()->user()?->student()->with('position')->first();
+        $schedules = $student ? $student->schedules()->get() : collect();
+
         return view('treasurer.dashboard', [
             'stats' => $stats,
             'recentPayments' => $recentPayments,
             'chart' => $this->chartData(),
+            'student' => $student,
+            'scheduleDays' => Schedule::groupedByNearestDay($schedules),
         ]);
     }
 

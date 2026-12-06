@@ -71,7 +71,7 @@ class ScheduleController extends Controller
             'location_detail' => $data['location_detail'] ?? null,
         ]);
 
-        $schedule->students()->sync($data['student_ids'] ?? []);
+        $this->syncStudents($schedule, $data['student_ids'] ?? []);
 
         return redirect()
             ->route('secretary.schedules.index')
@@ -93,7 +93,7 @@ class ScheduleController extends Controller
             'location_detail' => $data['location_detail'] ?? null,
         ]);
 
-        $schedule->students()->sync($data['student_ids'] ?? []);
+        $this->syncStudents($schedule, $data['student_ids'] ?? []);
 
         return redirect()
             ->route('secretary.schedules.index')
@@ -112,6 +112,41 @@ class ScheduleController extends Controller
         return redirect()
             ->route('secretary.schedules.index')
             ->with('status', 'Jadwal piket rayon berhasil dihapus.');
+    }
+
+    /**
+     * Sync students while keeping their existing rotation positions.
+     *
+     * @param  array<int, int|string>  $studentIds
+     */
+    private function syncStudents(Schedule $schedule, array $studentIds): void
+    {
+        $existingPositions = $schedule->students()
+            ->pluck('schedule_students.position', 'students.id')
+            ->all();
+
+        $usedPositions = [];
+        $nextPosition = 1;
+        $pivot = [];
+
+        foreach (array_values($studentIds) as $studentId) {
+            $studentId = (int) $studentId;
+            $position = $existingPositions[$studentId] ?? null;
+
+            if ($position === null) {
+                while (in_array($nextPosition, $usedPositions, true)) {
+                    $nextPosition++;
+                }
+
+                $position = $nextPosition;
+            }
+
+            $position = (int) $position;
+            $usedPositions[] = $position;
+            $pivot[$studentId] = ['position' => $position];
+        }
+
+        $schedule->students()->sync($pivot);
     }
 
     /**

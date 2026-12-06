@@ -109,6 +109,12 @@
                                                 <span class="block truncate text-[13px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
                                                 <span class="block text-[10px] text-[#6B7C96]">{{ $student->nis }} &middot; {{ $student->class }}</span>
                                             </span>
+                                            @php
+                                                $task = $schedule->taskFor($student, $date);
+                                            @endphp
+                                            @if ($task)
+                                                <span class="shrink-0 rounded-full bg-[#E8863A]/10 px-2 py-0.5 text-[9px] font-bold text-[#E8863A]">{{ $task }}</span>
+                                            @endif
                                         </label>
                                     @empty
                                         <p class="px-5 py-8 text-center text-[11px] italic text-[#6B7C96]">Belum ada siswa pada jadwal ini.</p>

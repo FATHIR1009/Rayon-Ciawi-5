@@ -8,13 +8,16 @@
     <div class="space-y-4">
         @foreach (\App\Models\Schedule::DAYS as $day)
             @if ($schedules->has($day))
+                @php
+                    $date = \App\Support\PicketDay::nextDateForDay($day);
+                @endphp
+
                 <div class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-                    <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-3">
-                        <h2 class="text-[13px] font-bold text-[#1E2B49]">{{ $day }}</h2>
-                        <span class="rounded-md bg-[#E8863A]/10 px-2 py-1 text-[10px] font-bold text-[#E8863A]">
-                            {{ $schedules[$day]->count() }} jadwal
-                        </span>
-                    </div>
+                    @include('layouts.partials.schedule-day-header', [
+                        'day' => $day,
+                        'date' => $date,
+                        'count' => $schedules[$day]->count(),
+                    ])
 
                     <div class="divide-y divide-[#E2E8F0]">
                         @foreach ($schedules[$day] as $schedule)
@@ -29,7 +32,13 @@
                                     <p class="mt-0.5 text-[11px] text-[#6B7C96]">{{ $schedule->location_detail ?: 'Lingkungan rayon' }}</p>
                                     <div class="mt-2 flex flex-wrap gap-1.5">
                                         @forelse ($schedule->students as $student)
+                                            @php
+                                                $task = $schedule->taskFor($student, $date);
+                                            @endphp
                                             <span class="rounded-md bg-[#304970]/10 px-2 py-0.5 text-[10px] font-semibold text-[#304970]">{{ $student->name }}</span>
+                                            @if ($task)
+                                                <span class="rounded-md bg-[#E8863A]/10 px-2 py-0.5 text-[10px] font-semibold text-[#E8863A]">{{ $task }}</span>
+                                            @endif
                                         @empty
                                             <span class="text-[10px] italic text-[#6B7C96]">Belum ada siswa ditugaskan.</span>
                                         @endforelse

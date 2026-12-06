@@ -49,6 +49,12 @@
                                         {{ $attendance->student?->nis ?? '-' }} &middot; {{ $attendance->student?->class ?? '-' }}
                                     </p>
                                 </div>
+                                @php
+                                    $task = $attendance->schedule?->taskForPosition($attendance->schedule?->students->firstWhere('id', $attendance->student_id)?->pivot?->position, $date);
+                                @endphp
+                                @if ($task)
+                                    <span class="shrink-0 rounded-full bg-[#E8863A]/10 px-2.5 py-1 text-[10px] font-bold text-[#E8863A]">{{ $task }}</span>
+                                @endif
                                 <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold {{ $attendance->is_present ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#EF4444]/10 text-[#EF4444]' }}">
                                     {{ $attendance->is_present ? 'Hadir' : 'Tidak hadir' }}
                                 </span>

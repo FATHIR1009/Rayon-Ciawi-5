@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,15 +20,19 @@ class ScheduleManagementTest extends TestCase
 
     public function test_admin_can_view_schedules(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
+
         $schedule = Schedule::factory()->rayon()->create(['day' => 'Senin', 'task_type' => 'Piket Rayon']);
         Student::factory()->create(['name' => 'Ahmad Syarif']);
-        $schedule->students()->attach(Student::first()->id);
+        $schedule->students()->attach(Student::first()->id, ['position' => 1]);
 
         $this->actingAs($this->admin())
             ->get(route('admin.schedules.index'))
             ->assertOk()
             ->assertSee('Piket Rayon')
-            ->assertSee('Ahmad Syarif');
+            ->assertSee('Ahmad Syarif')
+            ->assertSee('7 Desember 2026')
+            ->assertSee('Pel');
     }
 
     public function test_admin_cannot_mutate_schedules(): void

@@ -36,6 +36,7 @@ class DashboardController extends Controller
                 'bathroom_schedules' => Schedule::query()->bathroom()->count(),
                 'today_students' => $todaySchedules->sum(fn (Schedule $schedule) => $schedule->students->count()),
             ],
+            'today' => $today,
             'todayName' => $todayName,
             'todaySchedules' => $todaySchedules,
             'positions' => Position::query()

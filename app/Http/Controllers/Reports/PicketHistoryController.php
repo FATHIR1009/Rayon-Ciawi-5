@@ -23,7 +23,7 @@ class PicketHistoryController extends Controller
 
         $records = $date
             ? PicketAttendance::query()
-                ->with(['schedule', 'student.position'])
+                ->with(['schedule.students', 'student.position'])
                 ->whereDate('report_date', $date->toDateString())
                 ->orderBy('schedule_id')
                 ->orderBy('id')

@@ -94,6 +94,32 @@
         </div>
     </div>
 
+    <div class="mt-6">
+        <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+                <h2 class="text-[14px] font-bold text-[#1E2B49]">Jadwal Piket Saya</h2>
+                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Piket rayon dan kamar mandi yang menjadi tugas Anda</p>
+            </div>
+            <a href="{{ route('student.schedule.index') }}" class="text-[10px] font-bold text-[#E8863A]">Lihat semua</a>
+        </div>
+
+        @if ($scheduleDays->isEmpty())
+            <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-10 text-center">
+                <p class="text-[12px] font-semibold text-[#1E2B49]">Belum ada jadwal piket untuk Anda.</p>
+            </div>
+        @else
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                @foreach ($scheduleDays as $group)
+                    @include('layouts.partials.personal-schedule-card', [
+                        'day' => $group['day'],
+                        'date' => $group['date'],
+                        'schedules' => $group['schedules'],
+                    ])
+                @endforeach
+            </div>
+        @endif
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script>
         (function () {

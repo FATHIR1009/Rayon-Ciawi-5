@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Support\PicketDay;
+use App\Support\PicketWeek;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Schedule extends Model
 {
@@ -45,7 +50,9 @@ class Schedule extends Model
 
     public function students(): BelongsToMany
     {
-        return $this->belongsToMany(Student::class, 'schedule_students')->withTimestamps();
+        return $this->belongsToMany(Student::class, 'schedule_students')
+            ->withPivot('position')
+            ->withTimestamps();
     }
 
     public function attendances(): HasMany
@@ -77,5 +84,46 @@ class Schedule extends Model
     public function isBathroom(): bool
     {
         return $this->type === self::TYPE_BATHROOM;
+    }
+
+    /**
+     * Resolve the rotating rayon task for a student.
+     */
+    public function taskFor(Student $student, CarbonInterface|string|null $date = null): ?string
+    {
+        return $this->taskForPosition($student->pivot?->position, $date);
+    }
+
+    /**
+     * Resolve the rotating rayon task for a pivot position.
+     */
+    public function taskForPosition(?int $position, CarbonInterface|string|null $date = null): ?string
+    {
+        if (! $this->isRayon() || ! $position) {
+            return null;
+        }
+
+        return PicketWeek::taskFor((int) $position, $date ?? PicketDay::today());
+    }
+
+    /**
+     * Group schedules by day and attach the nearest date for each weekday.
+     *
+     * @param  Collection<int, Schedule>  $schedules
+     * @return Collection<int, array{day: string, date: ?CarbonImmutable, schedules: Collection<int, Schedule>}>
+     */
+    public static function groupedByNearestDay(Collection $schedules): Collection
+    {
+        return $schedules
+            ->groupBy('day')
+            ->map(fn (Collection $daySchedules, string $day) => [
+                'day' => $day,
+                'date' => PicketDay::nextDateForDay($day),
+                'schedules' => $daySchedules
+                    ->sortBy(fn (Schedule $schedule) => $schedule->isRayon() ? 0 : 1)
+                    ->values(),
+            ])
+            ->sortBy(fn (array $group) => $group['date']?->timestamp ?? PHP_INT_MAX)
+            ->values();
     }
 }

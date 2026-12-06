@@ -111,29 +111,30 @@
             </div>
         </div>
 
-        <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-            <div class="border-b border-[#E2E8F0] px-6 py-4">
-                <h2 class="text-[14px] font-bold text-[#1E2B49]">Jadwal Piket Saya</h2>
-                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Piket rayon dan kamar mandi</p>
+        <div class="mt-6">
+            <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 class="text-[14px] font-bold text-[#1E2B49]">Jadwal Piket Saya</h2>
+                    <p class="mt-0.5 text-[11px] text-[#6B7C96]">Piket rayon dan kamar mandi, lengkap dengan tanggal terdekat</p>
+                </div>
+                <a href="{{ route('student.schedule.index') }}" class="text-[10px] font-bold text-[#E8863A]">Lihat semua</a>
             </div>
-            <div class="divide-y divide-[#E2E8F0]">
-                @forelse ($schedules as $schedule)
-                    <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-                        <div class="flex items-center gap-3">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#304970]/10 text-[#304970]">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                            </span>
-                            <div>
-                                <p class="text-[13px] font-semibold text-[#1E2B49]">{{ $schedule->task_type }}</p>
-                                <p class="text-[11px] text-[#6B7C96]">{{ $schedule->location_detail ?: 'Lingkungan rayon' }}</p>
-                            </div>
-                        </div>
-                        <span class="rounded-md bg-[#E8863A]/10 px-3 py-1.5 text-[11px] font-bold text-[#E8863A]">{{ $schedule->day }}</span>
-                    </div>
-                @empty
-                    <p class="px-6 py-8 text-center text-[12px] text-[#6B7C96]">Belum ada jadwal piket untuk Anda.</p>
-                @endforelse
-            </div>
+
+            @if ($scheduleDays->isEmpty())
+                <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-10 text-center">
+                    <p class="text-[12px] font-semibold text-[#1E2B49]">Belum ada jadwal piket untuk Anda.</p>
+                </div>
+            @else
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    @foreach ($scheduleDays as $group)
+                        @include('layouts.partials.personal-schedule-card', [
+                            'day' => $group['day'],
+                            'date' => $group['date'],
+                            'schedules' => $group['schedules'],
+                        ])
+                    @endforeach
+                </div>
+            @endif
         </div>
     @endif
 @endsection

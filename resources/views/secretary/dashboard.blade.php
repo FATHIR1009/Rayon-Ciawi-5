@@ -27,7 +27,7 @@
         @include('layouts.partials.stat-card', [
             'label' => 'Piket Hari Ini',
             'value' => $stats['today_students'],
-            'hint' => $todayName ? 'Siswa bertugas hari '.$todayName : 'Hari ini bukan hari piket',
+            'hint' => $todayName ? 'Siswa bertugas hari '.$todayName.', '.$today->locale('id')->translatedFormat('j F Y') : 'Hari ini bukan hari piket',
             'tone' => 'navy',
         ])
     </div>
@@ -38,7 +38,7 @@
                 <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
                     <div>
                         <h2 class="text-[14px] font-bold text-[#1E2B49]">Piket Rayon Hari Ini</h2>
-                        <p class="mt-0.5 text-[11px] text-[#6B7C96]">{{ $todayName ? 'Jadwal hari '.$todayName : 'Tidak ada piket pada hari ini' }}</p>
+                        <p class="mt-0.5 text-[11px] text-[#6B7C96]">{{ $todayName ? 'Jadwal hari '.$todayName.', '.$today->locale('id')->translatedFormat('j F Y') : 'Tidak ada piket pada hari ini' }}</p>
                     </div>
                     <a href="{{ route('secretary.schedules.index') }}"
                        class="rounded-md bg-[#E8863A] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white transition hover:bg-[#d9772e]">Kelola Jadwal</a>
@@ -53,7 +53,13 @@
                             </div>
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 @forelse ($schedule->students as $student)
+                                    @php
+                                        $task = $schedule->taskFor($student, $today);
+                                    @endphp
                                     <span class="rounded-md bg-[#304970]/10 px-2 py-0.5 text-[10px] font-semibold text-[#304970]">{{ $student->name }}</span>
+                                    @if ($task)
+                                        <span class="rounded-md bg-[#E8863A]/10 px-2 py-0.5 text-[10px] font-semibold text-[#E8863A]">{{ $task }}</span>
+                                    @endif
                                 @empty
                                     <span class="text-[10px] italic text-[#6B7C96]">Belum ada siswa ditugaskan.</span>
                                 @endforelse

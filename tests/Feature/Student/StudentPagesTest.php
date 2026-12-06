@@ -5,6 +5,7 @@ namespace Tests\Feature\Student;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -15,15 +16,36 @@ class StudentPagesTest extends TestCase
 
     public function test_student_can_view_own_schedule(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
+
         $student = Student::factory()->create();
-        $schedule = Schedule::factory()->create(['day' => 'Senin', 'task_type' => 'Piket Rayon']);
-        $schedule->students()->attach($student->id);
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Senin', 'task_type' => 'Piket Rayon']);
+        $schedule->students()->attach($student->id, ['position' => 1]);
 
         $this->actingAs($student->user)
             ->get(route('student.schedule.index'))
             ->assertOk()
             ->assertSee('Piket Rayon')
-            ->assertSee('Senin');
+            ->assertSee('Senin')
+            ->assertSee('7 Desember 2026')
+            ->assertSee('1 jadwal')
+            ->assertSee('Pel');
+    }
+
+    public function test_treasurer_can_view_personal_schedule_page(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
+
+        $user = User::factory()->create(['role' => User::ROLE_TREASURER]);
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Rabu']);
+        $schedule->students()->attach($student->id, ['position' => 2]);
+
+        $this->actingAs($user)
+            ->get(route('student.schedule.index'))
+            ->assertOk()
+            ->assertSee('9 Desember 2026')
+            ->assertSee('Nyapu');
     }
 
     public function test_student_can_view_profile(): void

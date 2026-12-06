@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -31,6 +32,13 @@ class DashboardController extends Controller
             ? $student->schedules()->orderBy('day')->get()
             : collect();
 
-        return view('student.dashboard', compact('student', 'recentCash', 'totalInfaq', 'pendingInfaq', 'schedules'));
+        return view('student.dashboard', [
+            'student' => $student,
+            'recentCash' => $recentCash,
+            'totalInfaq' => $totalInfaq,
+            'pendingInfaq' => $pendingInfaq,
+            'schedules' => $schedules,
+            'scheduleDays' => Schedule::groupedByNearestDay($schedules),
+        ]);
     }
 }
