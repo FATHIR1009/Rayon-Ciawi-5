@@ -30,7 +30,7 @@ class StructureController extends Controller
             $editing = $positions->firstWhere('id', $request->integer('edit'));
         }
 
-        if ($editing?->isBendahara()) {
+        if ($editing?->isAdminControlled()) {
             $editing = null;
         }
 
@@ -38,7 +38,7 @@ class StructureController extends Controller
             'positions' => $positions,
             'editing' => $editing,
             'students' => Student::query()->with('position')->orderBy('name')->get(),
-            'assignablePositions' => $positions->reject(fn (Position $position) => $position->isBendahara())->values(),
+            'assignablePositions' => $positions->reject(fn (Position $position) => $position->isAdminControlled())->values(),
         ]);
     }
 
@@ -53,10 +53,10 @@ class StructureController extends Controller
             'name.unique' => 'Nama jabatan sudah ada.',
         ]);
 
-        if (Position::isBendaharaName($data['name'])) {
+        if (Position::isAdminControlledName($data['name'])) {
             return back()
                 ->withInput()
-                ->withErrors(['name' => 'Jabatan Bendahara hanya dapat diatur oleh admin.']);
+                ->withErrors(['name' => 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.']);
         }
 
         Position::create($data);
@@ -71,10 +71,10 @@ class StructureController extends Controller
      */
     public function update(Request $request, Position $position): RedirectResponse
     {
-        if ($position->isBendahara()) {
+        if ($position->isAdminControlled()) {
             return redirect()
                 ->route('secretary.structure.index')
-                ->with('error', 'Jabatan Bendahara hanya dapat diatur oleh admin.');
+                ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
         $data = $request->validate([
@@ -88,10 +88,10 @@ class StructureController extends Controller
             'name.unique' => 'Nama jabatan sudah ada.',
         ]);
 
-        if (Position::isBendaharaName($data['name'])) {
+        if (Position::isAdminControlledName($data['name'])) {
             return back()
                 ->withInput()
-                ->withErrors(['name' => 'Jabatan Bendahara hanya dapat diatur oleh admin.']);
+                ->withErrors(['name' => 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.']);
         }
 
         DB::transaction(function () use ($position, $data) {
@@ -115,10 +115,10 @@ class StructureController extends Controller
      */
     public function destroy(Position $position): RedirectResponse
     {
-        if ($position->isBendahara()) {
+        if ($position->isAdminControlled()) {
             return redirect()
                 ->route('secretary.structure.index')
-                ->with('error', 'Jabatan Bendahara hanya dapat diatur oleh admin.');
+                ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
         if ($position->students()->exists()) {
@@ -135,14 +135,14 @@ class StructureController extends Controller
     }
 
     /**
-     * Assign a student to a position. Bendahara is locked to the admin.
+     * Assign a student to a position. Bendahara and Sekretaris are locked to the admin.
      */
     public function updateMember(Request $request, Student $student): RedirectResponse
     {
-        if ($student->position?->isBendahara()) {
+        if ($student->position?->isAdminControlled()) {
             return redirect()
                 ->route('secretary.structure.index')
-                ->with('error', 'Jabatan Bendahara hanya dapat diatur oleh admin.');
+                ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
         $data = $request->validate([
@@ -155,10 +155,10 @@ class StructureController extends Controller
             ? Position::find($data['position_id'])
             : null;
 
-        if ($position?->isBendahara()) {
+        if ($position?->isAdminControlled()) {
             return redirect()
                 ->route('secretary.structure.index')
-                ->with('error', 'Jabatan Bendahara hanya dapat diatur oleh admin.');
+                ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
         DB::transaction(function () use ($student, $position) {

@@ -90,6 +90,64 @@ class PositionManagementTest extends TestCase
         $this->assertSame(User::ROLE_STUDENT, $student->user->fresh()->role);
     }
 
+    public function test_admin_can_assign_up_to_two_sekretaris(): void
+    {
+        $sekretaris = Position::create(['name' => 'Sekretaris']);
+        $students = Student::factory()->count(2)->create();
+
+        $response = $this->actingAs($this->admin())->put(route('admin.positions.sekretaris'), [
+            'sekretaris_ids' => $students->pluck('id')->all(),
+        ]);
+
+        $response->assertRedirect(route('admin.positions.index'));
+        $response->assertSessionHasNoErrors();
+
+        foreach ($students as $student) {
+            $this->assertSame($sekretaris->id, $student->fresh()->position_id);
+            $this->assertSame(User::ROLE_SECRETARY, $student->user->fresh()->role);
+        }
+    }
+
+    public function test_more_than_two_sekretaris_are_rejected(): void
+    {
+        Position::create(['name' => 'Sekretaris']);
+        $students = Student::factory()->count(3)->create();
+
+        $response = $this->actingAs($this->admin())
+            ->from(route('admin.positions.index'))
+            ->put(route('admin.positions.sekretaris'), [
+                'sekretaris_ids' => $students->pluck('id')->all(),
+            ]);
+
+        $response->assertRedirect(route('admin.positions.index'));
+        $response->assertSessionHasErrors('sekretaris_ids');
+        $this->assertSame(0, Student::whereNotNull('position_id')->count());
+    }
+
+    public function test_removing_sekretaris_restores_student_role(): void
+    {
+        $sekretaris = Position::create(['name' => 'Sekretaris']);
+        $student = Student::factory()->create(['position_id' => $sekretaris->id]);
+        $student->user->update(['role' => User::ROLE_SECRETARY]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.sekretaris'), ['sekretaris_ids' => []])
+            ->assertRedirect(route('admin.positions.index'));
+
+        $this->assertNull($student->fresh()->position_id);
+        $this->assertSame(User::ROLE_STUDENT, $student->user->fresh()->role);
+    }
+
+    public function test_admin_position_page_shows_sekretaris_panel(): void
+    {
+        Position::create(['name' => 'Sekretaris']);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.positions.index'))
+            ->assertOk()
+            ->assertSee('Atur Sekretaris');
+    }
+
     public function test_secretary_cannot_access_admin_position_pages(): void
     {
         $secretary = User::factory()->create(['role' => User::ROLE_SECRETARY]);

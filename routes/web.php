@@ -45,6 +45,7 @@ Route::middleware(['auth', 'role:ADMIN'])
 
         Route::get('/positions', [AdminPositionController::class, 'index'])->name('positions.index');
         Route::put('/positions/bendahara', [AdminPositionController::class, 'updateBendahara'])->name('positions.bendahara');
+        Route::put('/positions/sekretaris', [AdminPositionController::class, 'updateSekretaris'])->name('positions.sekretaris');
 
         Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
 

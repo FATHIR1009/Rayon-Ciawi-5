@@ -2,7 +2,7 @@
 
 @section('title', 'Struktur Anggota')
 @section('heading', 'Struktur Anggota')
-@section('subheading', 'Kelola jabatan dan tetapkan anggota rayon. Jabatan Bendahara diatur oleh admin.')
+@section('subheading', 'Kelola jabatan dan tetapkan anggota rayon. Jabatan Bendahara dan Sekretaris diatur oleh admin.')
 
 @section('content')
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -57,7 +57,7 @@
                                 <p class="text-[10px] text-[#6B7C96]">{{ $position->students_count }} anggota</p>
                             </div>
 
-                            @if ($position->isBendahara())
+                            @if ($position->isAdminControlled())
                                 <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[#10B981]">Admin</span>
                             @else
                                 <a href="{{ route('secretary.structure.index', ['edit' => $position->id]) }}"
@@ -83,7 +83,7 @@
             <div class="rounded-xl border border-[#10B981]/30 bg-[#10B981]/5 p-5">
                 <p class="text-[12px] font-bold text-[#1E2B49]">Catatan</p>
                 <p class="mt-1 text-[11px] leading-relaxed text-[#6B7C96]">
-                    Jabatan Bendahara hanya dapat diatur oleh admin. Role akun otomatis mengikuti jabatan yang dipilih.
+                    Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin. Role akun otomatis mengikuti jabatan yang dipilih.
                 </p>
             </div>
         </div>
@@ -103,7 +103,7 @@
                 <div class="divide-y divide-[#E2E8F0]" data-member-list>
                     @forelse ($students as $student)
                         @php
-                            $isBendahara = $student->position?->isBendahara() ?? false;
+                            $isAdminControlled = $student->position?->isAdminControlled() ?? false;
                         @endphp
                         <div class="flex flex-wrap items-center gap-3 px-6 py-3"
                              data-member-row
@@ -113,9 +113,9 @@
                                 <p class="text-[10px] text-[#6B7C96]">{{ $student->nis }} &middot; {{ $student->class }}</p>
                             </div>
 
-                            @if ($isBendahara)
+                            @if ($isAdminControlled)
                                 <div class="flex items-center gap-2">
-                                    <span class="rounded-md bg-[#10B981]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#10B981]">Bendahara</span>
+                                    <span class="rounded-md bg-[#10B981]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#10B981]">{{ $student->position->name }}</span>
                                     <span class="rounded-md border border-[#E2E8F0] px-2.5 py-1.5 text-[10px] font-semibold text-[#6B7C96]">Diatur admin</span>
                                 </div>
                             @else

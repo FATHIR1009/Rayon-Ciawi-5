@@ -46,4 +46,30 @@ class Position extends Model
     {
         return self::isBendaharaName($this->name);
     }
+
+    /**
+     * Determine whether the given position name belongs to a secretary.
+     */
+    public static function isSekretarisName(?string $name): bool
+    {
+        return Str::contains(Str::lower((string) $name), 'sekretaris');
+    }
+
+    public function isSekretaris(): bool
+    {
+        return self::isSekretarisName($this->name);
+    }
+
+    /**
+     * Determine whether the given position name is managed by the admin.
+     */
+    public static function isAdminControlledName(?string $name): bool
+    {
+        return self::isBendaharaName($name) || self::isSekretarisName($name);
+    }
+
+    public function isAdminControlled(): bool
+    {
+        return self::isAdminControlledName($this->name);
+    }
 }

@@ -94,7 +94,7 @@
             <div class="rounded-xl border border-[#6366F1]/30 bg-[#6366F1]/5 p-5">
                 <p class="text-[12px] font-bold text-[#1E2B49]">Tugas Sekretaris</p>
                 <p class="mt-1 text-[11px] leading-relaxed text-[#6B7C96]">
-                    Menyusun struktur anggota dan jadwal piket rayon Senin–Jumat. Jabatan Bendahara tetap diatur admin.
+                    Menyusun struktur anggota dan jadwal piket rayon Senin–Jumat. Jabatan Bendahara dan Sekretaris tetap diatur admin.
                 </p>
             </div>
         </div>

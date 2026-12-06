@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class PositionController extends Controller
 {
     /**
-     * Display the organization structure in read-only mode.
+     * Display the organization structure with the admin-managed positions.
      */
     public function index(): View
     {
@@ -24,12 +24,15 @@ class PositionController extends Controller
             ->get();
 
         $bendahara = $positions->first(fn (Position $position) => $position->isBendahara());
+        $sekretaris = $positions->first(fn (Position $position) => $position->isSekretaris());
 
         return view('admin.positions.index', [
             'positions' => $positions,
             'students' => Student::query()->with('position')->orderBy('name')->get(),
             'bendaharaPosition' => $bendahara,
             'bendaharaIds' => $bendahara?->students->pluck('id')->all() ?? [],
+            'sekretarisPosition' => $sekretaris,
+            'sekretarisIds' => $sekretaris?->students->pluck('id')->all() ?? [],
         ]);
     }
 
@@ -38,33 +41,54 @@ class PositionController extends Controller
      */
     public function updateBendahara(Request $request): RedirectResponse
     {
+        return $this->assignStudentsToPosition($request, 'bendahara_ids', 'Bendahara', 'bendahara', 'Bendahara');
+    }
+
+    /**
+     * Assign up to two students as secretary (admin-only control).
+     */
+    public function updateSekretaris(Request $request): RedirectResponse
+    {
+        return $this->assignStudentsToPosition($request, 'sekretaris_ids', 'Sekretaris', 'sekretaris', 'Sekretaris');
+    }
+
+    /**
+     * Move the selected students into the given admin-managed position and sync their roles.
+     */
+    private function assignStudentsToPosition(
+        Request $request,
+        string $field,
+        string $positionName,
+        string $keyword,
+        string $label
+    ): RedirectResponse {
         $data = $request->validate([
-            'bendahara_ids' => ['nullable', 'array', 'max:2'],
-            'bendahara_ids.*' => ['integer', 'exists:students,id'],
+            $field => ['nullable', 'array', 'max:2'],
+            $field.'.*' => ['integer', 'exists:students,id'],
         ], [
-            'bendahara_ids.max' => 'Bendahara maksimal 2 orang.',
-            'bendahara_ids.*.exists' => 'Siswa yang dipilih tidak valid.',
+            $field.'.max' => $label.' maksimal 2 orang.',
+            $field.'.*.exists' => 'Siswa yang dipilih tidak valid.',
         ]);
 
-        $selectedIds = collect($data['bendahara_ids'] ?? [])
+        $selectedIds = collect($data[$field] ?? [])
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
 
-        DB::transaction(function () use ($selectedIds) {
-            $bendahara = Position::query()
-                ->whereRaw('LOWER(name) LIKE ?', ['%bendahara%'])
-                ->first() ?? Position::create(['name' => 'Bendahara']);
+        DB::transaction(function () use ($selectedIds, $positionName, $keyword) {
+            $position = Position::query()
+                ->whereRaw('LOWER(name) LIKE ?', ['%'.$keyword.'%'])
+                ->first() ?? Position::create(['name' => $positionName]);
 
             $anggota = Position::query()
                 ->whereRaw('LOWER(name) LIKE ?', ['%anggota%'])
                 ->first();
 
-            $currentBendaharaIds = Student::query()
-                ->where('position_id', $bendahara->id)
+            $currentIds = Student::query()
+                ->where('position_id', $position->id)
                 ->pluck('id');
 
-            $removedIds = $currentBendaharaIds->diff($selectedIds);
+            $removedIds = $currentIds->diff($selectedIds);
 
             if ($removedIds->isNotEmpty()) {
                 Student::query()
@@ -83,20 +107,20 @@ class PositionController extends Controller
             if ($selectedIds->isNotEmpty()) {
                 Student::query()
                     ->whereIn('id', $selectedIds)
-                    ->update(['position_id' => $bendahara->id]);
+                    ->update(['position_id' => $position->id]);
 
                 Student::query()
                     ->whereIn('id', $selectedIds)
                     ->with('user')
                     ->get()
                     ->each(fn (Student $student) => $student->user?->update([
-                        'role' => Position::roleForName($bendahara->name),
+                        'role' => Position::roleForName($position->name),
                     ]));
             }
         });
 
         return redirect()
             ->route('admin.positions.index')
-            ->with('status', 'Pengaturan Bendahara berhasil disimpan.');
+            ->with('status', 'Pengaturan '.$label.' berhasil disimpan.');
     }
 }

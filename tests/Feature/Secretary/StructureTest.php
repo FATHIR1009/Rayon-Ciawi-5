@@ -54,10 +54,10 @@ class StructureTest extends TestCase
         $student = Student::factory()->create(['position_id' => $position->id]);
 
         $this->actingAs($this->secretary())
-            ->put(route('secretary.structure.update', $position), ['name' => 'Sekretaris'])
+            ->put(route('secretary.structure.update', $position), ['name' => 'Kedutaan Kebersihan'])
             ->assertRedirect(route('secretary.structure.index'));
 
-        $this->assertSame(User::ROLE_SECRETARY, $student->user->fresh()->role);
+        $this->assertSame(User::ROLE_DUTA_KEBERSIHAN, $student->user->fresh()->role);
     }
 
     public function test_secretary_cannot_edit_bendahara_position(): void
@@ -74,7 +74,7 @@ class StructureTest extends TestCase
 
     public function test_secretary_can_assign_member_and_role_follows_position(): void
     {
-        $position = Position::create(['name' => 'Sekretaris']);
+        $position = Position::create(['name' => 'Kedutaan Kebersihan']);
         $student = Student::factory()->create();
 
         $this->actingAs($this->secretary())
@@ -82,7 +82,7 @@ class StructureTest extends TestCase
             ->assertRedirect(route('secretary.structure.index'));
 
         $this->assertSame($position->id, $student->fresh()->position_id);
-        $this->assertSame(User::ROLE_SECRETARY, $student->user->fresh()->role);
+        $this->assertSame(User::ROLE_DUTA_KEBERSIHAN, $student->user->fresh()->role);
 
         $this->actingAs($this->secretary())
             ->put(route('secretary.structure.members.update', $student), ['position_id' => null]);
@@ -118,6 +118,66 @@ class StructureTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertSame($bendahara->id, $currentBendahara->fresh()->position_id);
+    }
+
+    public function test_secretary_cannot_create_sekretaris_position(): void
+    {
+        $response = $this->actingAs($this->secretary())
+            ->from(route('secretary.structure.index'))
+            ->post(route('secretary.structure.store'), ['name' => 'Sekretaris']);
+
+        $response->assertSessionHasErrors('name');
+        $this->assertDatabaseMissing('positions', ['name' => 'Sekretaris']);
+    }
+
+    public function test_secretary_cannot_rename_position_to_sekretaris(): void
+    {
+        $position = Position::create(['name' => 'Ketua']);
+
+        $response = $this->actingAs($this->secretary())
+            ->from(route('secretary.structure.index'))
+            ->put(route('secretary.structure.update', $position), ['name' => 'Sekretaris']);
+
+        $response->assertSessionHasErrors('name');
+        $this->assertDatabaseHas('positions', ['id' => $position->id, 'name' => 'Ketua']);
+    }
+
+    public function test_secretary_cannot_edit_or_delete_sekretaris_position(): void
+    {
+        $sekretaris = Position::create(['name' => 'Sekretaris']);
+
+        $this->actingAs($this->secretary())
+            ->put(route('secretary.structure.update', $sekretaris), ['name' => 'Sekretaris Umum'])
+            ->assertRedirect(route('secretary.structure.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('positions', ['id' => $sekretaris->id, 'name' => 'Sekretaris']);
+
+        $this->actingAs($this->secretary())
+            ->delete(route('secretary.structure.destroy', $sekretaris))
+            ->assertRedirect(route('secretary.structure.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('positions', ['id' => $sekretaris->id]);
+    }
+
+    public function test_secretary_cannot_assign_or_remove_sekretaris(): void
+    {
+        $sekretaris = Position::create(['name' => 'Sekretaris']);
+        $student = Student::factory()->create();
+        $currentSekretaris = Student::factory()->create(['position_id' => $sekretaris->id]);
+
+        $this->actingAs($this->secretary())
+            ->put(route('secretary.structure.members.update', $student), ['position_id' => $sekretaris->id])
+            ->assertSessionHas('error');
+
+        $this->assertNull($student->fresh()->position_id);
+
+        $this->actingAs($this->secretary())
+            ->put(route('secretary.structure.members.update', $currentSekretaris), ['position_id' => null])
+            ->assertSessionHas('error');
+
+        $this->assertSame($sekretaris->id, $currentSekretaris->fresh()->position_id);
     }
 
     public function test_secretary_can_delete_unused_position_but_not_used_position(): void
