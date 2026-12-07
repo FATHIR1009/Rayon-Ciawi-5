@@ -176,6 +176,119 @@ class PicketReportTest extends TestCase
             ->assertSee('hanya dapat dilihat');
     }
 
+    public function test_saved_report_opens_in_edit_mode(): void
+    {
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Jumat']);
+        $student = Student::factory()->create();
+        $schedule->students()->attach($student->id);
+
+        PicketAttendance::create([
+            'schedule_id' => $schedule->id,
+            'student_id' => $student->id,
+            'report_date' => '2026-12-04',
+            'is_present' => true,
+            'reported_by' => $this->duta()->id,
+        ]);
+
+        $this->actingAs($this->duta())
+            ->get(route('duta.reports.index', ['date' => '2026-12-04']))
+            ->assertOk()
+            ->assertSee('Mode Edit')
+            ->assertSee('Batal Edit')
+            ->assertSee('Simpan Perubahan')
+            ->assertDontSee('Mode Lihat');
+    }
+
+    public function test_saved_report_can_be_viewed_without_edit_mode(): void
+    {
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Jumat']);
+        $student = Student::factory()->create();
+        $schedule->students()->attach($student->id);
+
+        PicketAttendance::create([
+            'schedule_id' => $schedule->id,
+            'student_id' => $student->id,
+            'report_date' => '2026-12-04',
+            'is_present' => true,
+            'reported_by' => $this->duta()->id,
+        ]);
+
+        $this->actingAs($this->duta())
+            ->get(route('duta.reports.index', ['date' => '2026-12-04', 'mode' => 'view']))
+            ->assertOk()
+            ->assertSee('Mode Lihat')
+            ->assertSee('Edit Laporan')
+            ->assertDontSee('Batal Edit')
+            ->assertDontSee('Simpan Perubahan');
+    }
+
+    public function test_view_mode_without_saved_report_still_shows_the_form(): void
+    {
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Jumat']);
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+        $schedule->students()->attach($student->id);
+
+        $this->actingAs($this->duta())
+            ->get(route('duta.reports.index', ['date' => '2026-12-04', 'mode' => 'view']))
+            ->assertOk()
+            ->assertSee('Laporan Baru')
+            ->assertSee('Simpan Laporan')
+            ->assertDontSee('Mode Lihat');
+    }
+
+    public function test_report_page_shows_reporter_and_whatsapp_recap(): void
+    {
+        $duta = $this->duta();
+        Student::factory()->create(['user_id' => $duta->id, 'name' => 'Ahmad Fathir Almubarok']);
+
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Jumat', 'task_type' => 'Piket Rayon']);
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+        $schedule->students()->attach($student->id);
+
+        PicketAttendance::create([
+            'schedule_id' => $schedule->id,
+            'student_id' => $student->id,
+            'report_date' => '2026-12-04',
+            'is_present' => true,
+            'reported_by' => $duta->id,
+        ]);
+
+        $this->actingAs($duta)
+            ->get(route('duta.reports.index', ['date' => '2026-12-04']))
+            ->assertOk()
+            ->assertSee('Dilaporkan oleh')
+            ->assertSee('Ahmad Fathir Almubarok')
+            ->assertSee('Salin untuk WhatsApp')
+            ->assertSee('LAPORAN PIKET RAYON CIAWI 5')
+            ->assertSee('Hadir: Ahmad Syarif')
+            ->assertSee('Hadir: 1/1 siswa');
+    }
+
+    public function test_report_history_shows_reporter_and_whatsapp_recap(): void
+    {
+        $duta = $this->duta();
+        Student::factory()->create(['user_id' => $duta->id, 'name' => 'Ahmad Fathir Almubarok']);
+
+        $schedule = Schedule::factory()->rayon()->create(['day' => 'Jumat']);
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+        $schedule->students()->attach($student->id);
+
+        PicketAttendance::create([
+            'schedule_id' => $schedule->id,
+            'student_id' => $student->id,
+            'report_date' => '2026-12-04',
+            'is_present' => true,
+            'reported_by' => $duta->id,
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->get(route('admin.picket-reports.index', ['date' => '2026-12-04']))
+            ->assertOk()
+            ->assertSee('Dilaporkan oleh')
+            ->assertSee('Ahmad Fathir Almubarok')
+            ->assertSee('Salin untuk WhatsApp');
+    }
+
     public function test_non_duta_cannot_manage_reports(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);

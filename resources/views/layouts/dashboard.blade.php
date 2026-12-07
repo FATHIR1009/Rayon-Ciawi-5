@@ -17,6 +17,7 @@
 
 @php
     $user = auth()->user();
+    $isDashboard = request()->routeIs('*.dashboard');
 
     $roleLabel = match ($user?->role) {
         \App\Models\User::ROLE_ADMIN => 'Pembimbing Siswa',
@@ -145,10 +146,23 @@
     <div class="mx-auto max-w-[1180px] px-5 py-8 lg:px-9 lg:py-10">
         <div class="mb-8 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-[22px] font-extrabold tracking-tight text-[#1E2B49]">@yield('heading', 'Dashboard')</h1>
+                <h1 class="text-[22px] font-extrabold tracking-tight text-[#1E2B49]">
+                    @if ($isDashboard)
+                        Halo, {{ $user?->student?->name ?? $user?->username }}
+                    @else
+                        @yield('heading', 'Dashboard')
+                    @endif
+                </h1>
                 <p class="mt-1 text-[12px] text-[#6B7C96]">@yield('subheading', 'Selamat datang di Sistem Informasi Rayon Ciawi 5')</p>
             </div>
-            <span class="rounded-full px-3.5 py-1.5 text-[11px] font-bold {{ $roleBadge }}">{{ $roleLabel }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($isDashboard)
+                    <span class="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#304970] shadow-sm">
+                        {{ \App\Support\PicketDay::today()->locale('id')->translatedFormat('l, d F Y') }}
+                    </span>
+                @endif
+                <span class="rounded-full px-3.5 py-1.5 text-[11px] font-bold {{ $roleBadge }}">{{ $roleLabel }}</span>
+            </div>
         </div>
 
         @include('layouts.partials.flash')
@@ -200,6 +214,64 @@
                 if (confirmed) {
                     form.submit();
                 }
+            });
+        });
+
+        const copyToClipboard = async (text) => {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+
+                return true;
+            }
+
+            const helper = document.createElement('textarea');
+            helper.value = text;
+            helper.setAttribute('readonly', '');
+            helper.style.position = 'fixed';
+            helper.style.opacity = '0';
+            document.body.appendChild(helper);
+            helper.select();
+
+            const copied = document.execCommand('copy');
+            helper.remove();
+
+            return copied;
+        };
+
+        document.querySelectorAll('[data-copy-report]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const selector = button.dataset.copySource;
+
+                if (! selector) {
+                    return;
+                }
+
+                const source = document.querySelector(selector);
+
+                if (! source) {
+                    return;
+                }
+
+                const text = (source.value ?? source.textContent ?? '').trim();
+
+                if (text === '') {
+                    return;
+                }
+
+                const originalLabel = button.textContent.trim();
+
+                try {
+                    await copyToClipboard(text);
+                    button.textContent = 'Tersalin!';
+                } catch (error) {
+                    button.textContent = 'Gagal menyalin';
+
+                    return;
+                }
+
+                window.setTimeout(() => {
+                    button.textContent = originalLabel;
+                }, 2000);
             });
         });
     </script>

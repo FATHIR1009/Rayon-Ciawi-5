@@ -42,7 +42,7 @@
                     </div>
                 </div>
 
-                @if ($date && ! $editable)
+                @if ($date && ! $canEdit)
                     <div class="mt-4 rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-3">
                         <p class="text-[11px] font-semibold text-[#92400E]">
                             Laporan tanggal ini hanya dapat dilihat. Pengisian hanya untuk hari ini dan kemarin.
@@ -50,6 +50,53 @@
                     </div>
                 @endif
             </div>
+
+            @if ($date && $canEdit)
+                @if ($editing)
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 {{ $hasReport ? 'border-[#F59E0B]/40 bg-[#F59E0B]/10' : 'border-[#10B981]/30 bg-[#10B981]/5' }}">
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white {{ $hasReport ? 'bg-[#F59E0B]' : 'bg-[#10B981]' }}">
+                                {{ $hasReport ? 'Mode Edit' : 'Laporan Baru' }}
+                            </span>
+                            <div>
+                                <p class="text-[11px] font-bold text-[#1E2B49]">
+                                    {{ $hasReport ? 'Anda sedang mengedit laporan yang sudah tersimpan.' : 'Belum ada laporan untuk tanggal ini.' }}
+                                </p>
+                                <p class="mt-0.5 text-[10px] text-[#6B7C96]">
+                                    {{ $hasReport
+                                        ? 'Perubahan yang disimpan akan menimpa laporan sebelumnya.'
+                                        : 'Ceklis siswa yang benar-benar melaksanakan piket, lalu simpan laporan.' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        @if ($hasReport)
+                            <a href="{{ route('duta.reports.index', ['date' => $date->toDateString(), 'mode' => 'view']) }}"
+                               data-cancel-edit
+                               class="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-[11px] font-bold text-[#304970] transition hover:border-[#EF4444] hover:text-[#EF4444]">
+                                Batal Edit
+                            </a>
+                        @endif
+                    </div>
+                @else
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#304970]/20 bg-[#304970]/5 px-4 py-3">
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 shrink-0 rounded-full bg-[#304970] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
+                                Mode Lihat
+                            </span>
+                            <div>
+                                <p class="text-[11px] font-bold text-[#1E2B49]">Laporan tersimpan ditampilkan tanpa bisa diubah.</p>
+                                <p class="mt-0.5 text-[10px] text-[#6B7C96]">Pilih Edit Laporan untuk mulai mengubah isi laporan.</p>
+                            </div>
+                        </div>
+
+                        <a href="{{ route('duta.reports.index', ['date' => $date->toDateString()]) }}"
+                           class="rounded-lg bg-[#E8863A] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#d9772e]">
+                            Edit Laporan
+                        </a>
+                    </div>
+                @endif
+            @endif
 
             @if ($schedules->isEmpty())
                 <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-14 text-center">
@@ -80,7 +127,7 @@
                                         <span class="rounded-full bg-[#304970]/10 px-2.5 py-1 text-[10px] font-bold text-[#304970]" data-present-count>
                                             {{ $presentCount }}/{{ $totalCount }} hadir
                                         </span>
-                                        @if ($editable && $totalCount > 0)
+                                        @if ($editing && $totalCount > 0)
                                             <label class="flex cursor-pointer items-center gap-1.5 text-[10px] font-bold text-[#6B7C96]">
                                                 <input type="checkbox" data-select-all="schedule-{{ $schedule->id }}"
                                                        class="h-3.5 w-3.5 rounded border-[#E2E8F0] text-[#E8863A] focus:ring-[#E8863A]">
@@ -95,12 +142,12 @@
                                         @php
                                             $attendance = $attendances->get($schedule->id.'-'.$student->id);
                                         @endphp
-                                        <label class="flex cursor-pointer items-center gap-3 px-5 py-3 transition hover:bg-[#F8FAFC] {{ $editable ? '' : 'cursor-default' }}">
+                                        <label class="flex cursor-pointer items-center gap-3 px-5 py-3 transition hover:bg-[#F8FAFC] {{ $editing ? '' : 'cursor-default' }}">
                                             <input type="checkbox"
                                                    name="attendance[{{ $schedule->id }}][{{ $student->id }}]"
                                                    value="1"
                                                    @checked($attendance?->is_present)
-                                                   @disabled(! $editable)
+                                                   @disabled(! $editing)
                                                    class="h-5 w-5 rounded border-[#E2E8F0] text-[#E8863A] focus:ring-[#E8863A]">
                                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#304970]/10 text-[10px] font-extrabold uppercase text-[#304970]">
                                                 {{ \Illuminate\Support\Str::substr($student->name, 0, 2) }}
@@ -124,14 +171,14 @@
                         @endforeach
                     </div>
 
-                    @if ($editable && $schedules->isNotEmpty())
+                    @if ($editing && $schedules->isNotEmpty())
                         <div class="sticky bottom-4 z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white/95 px-5 py-4 shadow-lg backdrop-blur">
                             <div>
-                                <p class="text-[11px] font-bold text-[#1E2B49]">Simpan laporan piket?</p>
+                                <p class="text-[11px] font-bold text-[#1E2B49]">{{ $hasReport ? 'Simpan perubahan laporan?' : 'Simpan laporan piket?' }}</p>
                                 <p class="text-[10px] text-[#6B7C96]">Ceklis hanya siswa yang benar-benar piket.</p>
                             </div>
                             <button type="submit" class="rounded-lg bg-[#E8863A] px-5 py-2.5 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">
-                                Simpan Laporan
+                                {{ $hasReport ? 'Simpan Perubahan' : 'Simpan Laporan' }}
                             </button>
                         </div>
                     @endif
@@ -140,6 +187,27 @@
         </div>
 
         <div class="space-y-4">
+            @if ($hasReport && $whatsappText)
+                <div class="rounded-xl border border-[#25D366]/40 bg-[#25D366]/5 p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-[12px] font-bold text-[#1E2B49]">Laporan tersimpan</p>
+                            <p class="mt-1 text-[11px] leading-relaxed text-[#6B7C96]">
+                                Dilaporkan oleh
+                                <span class="font-semibold text-[#1E2B49]">{{ $reporterName ?: 'Duta Kebersihan' }}</span>
+                            </p>
+                        </div>
+                        <button type="button"
+                                data-copy-report
+                                data-copy-source="#picket-whatsapp-text"
+                                class="shrink-0 rounded-lg bg-[#25D366] px-3 py-2 text-[10px] font-bold text-white transition hover:bg-[#1ebe5b]">
+                            Salin untuk WhatsApp
+                        </button>
+                    </div>
+                    <textarea id="picket-whatsapp-text" readonly class="hidden">{{ $whatsappText }}</textarea>
+                </div>
+            @endif
+
             <div class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
                 <h2 class="text-[13px] font-bold text-[#1E2B49]">Riwayat Laporan</h2>
                 <p class="mt-0.5 text-[11px] text-[#6B7C96]">Hanya hari ini dan kemarin yang bisa diubah.</p>
@@ -148,20 +216,25 @@
                     @forelse ($history as $row)
                         @php
                             $rowDate = \App\Support\PicketDay::parse((string) $row->report_date);
-                            $canEdit = $rowDate ? \App\Support\PicketDay::canEdit($rowDate) : false;
+                            $rowCanEdit = $rowDate ? \App\Support\PicketDay::canEdit($rowDate) : false;
+                            $isActive = $date?->toDateString() === (string) $row->report_date;
                         @endphp
 
                         <a href="{{ route('duta.reports.index', ['date' => (string) $row->report_date]) }}"
-                           class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition {{ $date?->toDateString() === (string) $row->report_date ? 'border-[#E8863A] bg-[#E8863A]/5' : 'border-[#E2E8F0] hover:border-[#E8863A]/50' }}">
+                           class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition {{ $isActive ? 'border-[#E8863A] bg-[#E8863A]/5' : 'border-[#E2E8F0] hover:border-[#E8863A]/50' }}">
                             <div class="min-w-0">
                                 <p class="truncate text-[11px] font-semibold text-[#1E2B49]">
                                     {{ $rowDate ? $rowDate->locale('id')->translatedFormat('l, d M Y') : $row->report_date }}
                                 </p>
                                 <p class="text-[10px] text-[#6B7C96]">{{ (int) $row->present }}/{{ (int) $row->total }} hadir</p>
                             </div>
-                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold {{ $canEdit ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#6B7C96]/10 text-[#6B7C96]' }}">
-                                {{ $canEdit ? 'Bisa diedit' : 'Arsip' }}
-                            </span>
+                            @if ($isActive && $editing && $rowCanEdit)
+                                <span class="shrink-0 rounded-full bg-[#F59E0B]/15 px-2 py-0.5 text-[9px] font-bold text-[#B45309]">Mode edit</span>
+                            @else
+                                <span class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold {{ $rowCanEdit ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#6B7C96]/10 text-[#6B7C96]' }}">
+                                    {{ $rowCanEdit ? 'Bisa diedit' : 'Arsip' }}
+                                </span>
+                            @endif
                         </a>
                     @empty
                         <p class="rounded-lg border border-dashed border-[#E2E8F0] px-3 py-6 text-center text-[11px] text-[#6B7C96]">
@@ -222,6 +295,66 @@
             });
 
             refreshCounter();
+        });
+
+        const picketForm = document.querySelector('[data-picket-form]');
+
+        if (picketForm) {
+            const attendanceCheckboxes = Array.from(picketForm.querySelectorAll('input[name^="attendance["]'));
+
+            picketForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const total = attendanceCheckboxes.length;
+                const present = attendanceCheckboxes.filter((checkbox) => checkbox.checked).length;
+
+                if (typeof window.confirmAction !== 'function') {
+                    picketForm.submit();
+
+                    return;
+                }
+
+                const confirmed = await window.confirmAction(
+                    present === 0
+                        ? {
+                            title: 'Tidak ada yang piket?',
+                            message: `Tidak ada siswa yang dicentang dari ${total} siswa terjadwal. Yakin tidak ada yang piket sama sekali?`,
+                            confirmLabel: 'Ya, Simpan Kosong',
+                            tone: 'red',
+                        }
+                        : {
+                            title: 'Simpan laporan piket?',
+                            message: `${present} dari ${total} siswa akan ditandai hadir, sisanya tercatat tidak hadir.`,
+                            confirmLabel: 'Ya, Simpan',
+                            tone: 'orange',
+                        },
+                );
+
+                if (confirmed) {
+                    picketForm.submit();
+                }
+            });
+        }
+
+        document.querySelectorAll('[data-cancel-edit]').forEach((link) => {
+            link.addEventListener('click', async (event) => {
+                if (typeof window.confirmAction !== 'function') {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const confirmed = await window.confirmAction({
+                    title: 'Batalkan edit laporan?',
+                    message: 'Perubahan yang belum disimpan akan hilang dan laporan tersimpan ditampilkan kembali.',
+                    confirmLabel: 'Ya, Batalkan Edit',
+                    tone: 'red',
+                });
+
+                if (confirmed) {
+                    window.location.href = link.href;
+                }
+            });
         });
     </script>
 @endpush

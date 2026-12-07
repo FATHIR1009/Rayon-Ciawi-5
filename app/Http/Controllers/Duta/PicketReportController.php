@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\PicketAttendance;
 use App\Models\Schedule;
 use App\Support\PicketDay;
+use App\Support\PicketReportMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -35,6 +37,7 @@ class PicketReportController extends Controller
                 ->get();
 
             $attendances = PicketAttendance::query()
+                ->with(['schedule', 'student', 'reportedBy.student'])
                 ->whereDate('report_date', $date->toDateString())
                 ->get()
                 ->keyBy(fn (PicketAttendance $attendance) => $attendance->schedule_id.'-'.$attendance->student_id);
@@ -47,13 +50,29 @@ class PicketReportController extends Controller
             ->limit(14)
             ->get();
 
+        $canEdit = $date ? PicketDay::canEdit($date) : false;
+        $hasReport = $attendances->isNotEmpty();
+        $reporter = $attendances->first()?->reportedBy;
+        $reporterName = $reporter?->student?->name ?? $reporter?->username;
+        $whatsappText = $hasReport && $date
+            ? PicketReportMessage::make($date, $attendances->values(), $reporterName)
+            : null;
+
+        // "mode=view" shows a saved report without opening the editor, but a
+        // date without any report always starts in editing mode so it can be filled.
+        $editing = $canEdit && ! ($request->query('mode') === 'view' && $hasReport);
+
         return view('duta.reports.index', [
             'date' => $date,
             'dayName' => $dayName,
             'schedules' => $schedules,
             'attendances' => $attendances,
             'history' => $history,
-            'editable' => $date ? PicketDay::canEdit($date) : false,
+            'canEdit' => $canEdit,
+            'editing' => $editing,
+            'hasReport' => $hasReport,
+            'reporterName' => $reporterName,
+            'whatsappText' => $whatsappText,
         ]);
     }
 
@@ -108,7 +127,7 @@ class PicketReportController extends Controller
                         ],
                         [
                             'is_present' => $isPresent,
-                            'reported_by' => auth()->id(),
+                            'reported_by' => Auth::id(),
                         ],
                     );
 

@@ -18,12 +18,30 @@
                         <p class="mt-1 text-[15px] font-extrabold text-[#1E2B49]">
                             {{ $date ? $date->locale('id')->translatedFormat('l, d F Y') : 'Belum ada laporan' }}
                         </p>
+                        @if ($reporterName)
+                            <p class="mt-0.5 text-[11px] text-[#6B7C96]">
+                                Dilaporkan oleh <span class="font-semibold text-[#1E2B49]">{{ $reporterName }}</span>
+                            </p>
+                        @endif
                     </div>
-                    <div class="flex gap-2">
-                        <span class="rounded-full bg-[#10B981]/10 px-3 py-1.5 text-[11px] font-bold text-[#10B981]">{{ $present }} hadir</span>
-                        <span class="rounded-full bg-[#6B7C96]/10 px-3 py-1.5 text-[11px] font-bold text-[#6B7C96]">{{ max($total - $present, 0) }} tidak hadir</span>
+                    <div class="flex flex-col items-end gap-2">
+                        <div class="flex gap-2">
+                            <span class="rounded-full bg-[#10B981]/10 px-3 py-1.5 text-[11px] font-bold text-[#10B981]">{{ $present }} hadir</span>
+                            <span class="rounded-full bg-[#6B7C96]/10 px-3 py-1.5 text-[11px] font-bold text-[#6B7C96]">{{ max($total - $present, 0) }} tidak hadir</span>
+                        </div>
+                        @if ($whatsappText)
+                            <button type="button"
+                                    data-copy-report
+                                    data-copy-source="#picket-whatsapp-text"
+                                    class="rounded-lg bg-[#25D366] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[#1ebe5b]">
+                                Salin untuk WhatsApp
+                            </button>
+                        @endif
                     </div>
                 </div>
+                @if ($whatsappText)
+                    <textarea id="picket-whatsapp-text" readonly class="hidden">{{ $whatsappText }}</textarea>
+                @endif
             </div>
 
             @forelse ($records as $scheduleId => $attendanceRows)

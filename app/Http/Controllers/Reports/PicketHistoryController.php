@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Reports;
 use App\Http\Controllers\Controller;
 use App\Models\PicketAttendance;
 use App\Support\PicketDay;
+use App\Support\PicketReportMessage;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,7 +24,7 @@ class PicketHistoryController extends Controller
 
         $records = $date
             ? PicketAttendance::query()
-                ->with(['schedule.students', 'student.position'])
+                ->with(['schedule.students', 'student.position', 'reportedBy.student'])
                 ->whereDate('report_date', $date->toDateString())
                 ->orderBy('schedule_id')
                 ->orderBy('id')
@@ -38,12 +39,20 @@ class PicketHistoryController extends Controller
             ->limit(30)
             ->get();
 
+        $attendanceRows = $records->flatten();
+        $reporter = $attendanceRows->first()?->reportedBy;
+        $reporterName = $reporter?->student?->name ?? $reporter?->username;
+
         return view('reports.picket-history', [
             'date' => $date,
             'records' => $records,
             'history' => $history,
-            'total' => $records->flatten()->count(),
-            'present' => $records->flatten()->where('is_present', true)->count(),
+            'total' => $attendanceRows->count(),
+            'present' => $attendanceRows->where('is_present', true)->count(),
+            'reporterName' => $reporterName,
+            'whatsappText' => $date && $attendanceRows->isNotEmpty()
+                ? PicketReportMessage::make($date, $attendanceRows, $reporterName)
+                : null,
         ]);
     }
 }

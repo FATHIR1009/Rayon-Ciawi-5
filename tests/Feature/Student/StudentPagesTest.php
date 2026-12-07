@@ -14,6 +14,19 @@ class StudentPagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_student_dashboard_greets_the_user_with_todays_date(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 09:00', 'Asia/Jakarta'));
+
+        $student = Student::factory()->create(['name' => 'Ahmad Fathir Almubarok']);
+
+        $this->actingAs($student->user)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Halo, Ahmad Fathir Almubarok')
+            ->assertSee('Senin, 07 Desember 2026');
+    }
+
     public function test_student_can_view_own_schedule(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
