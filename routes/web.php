@@ -87,6 +87,8 @@ Route::middleware(['auth', 'role:SECRETARY'])
 
         Route::get('/schedules', [SecretaryScheduleController::class, 'index'])->name('schedules.index');
         Route::post('/schedules', [SecretaryScheduleController::class, 'store'])->name('schedules.store');
+        Route::post('/schedules/randomize', [SecretaryScheduleController::class, 'randomize'])->name('schedules.randomize');
+        Route::post('/schedules/randomize/save', [SecretaryScheduleController::class, 'randomizeStore'])->name('schedules.randomize.save');
         Route::put('/schedules/{schedule}', [SecretaryScheduleController::class, 'update'])->name('schedules.update');
         Route::delete('/schedules/{schedule}', [SecretaryScheduleController::class, 'destroy'])->name('schedules.destroy');
 

@@ -40,6 +40,7 @@ class PicketWeek
             : CarbonImmutable::parse($date, PicketDay::TIMEZONE);
 
         $anchor = CarbonImmutable::parse(self::ANCHOR, PicketDay::TIMEZONE)->startOfDay();
+
         $days = (int) $anchor->diffInDays($date->startOfDay(), false);
         $weeks = intdiv($days, 7);
 
@@ -99,5 +100,10 @@ class PicketWeek
     public static function taskForWeek(int $position, int $week): ?string
     {
         return self::RAYON_TASKS[$position][$week - 1] ?? null;
+    }
+
+    public static function activeMatrix(): array
+    {
+        return self::RAYON_TASKS;
     }
 }

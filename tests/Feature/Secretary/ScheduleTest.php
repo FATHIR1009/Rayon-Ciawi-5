@@ -156,4 +156,64 @@ class ScheduleTest extends TestCase
             ->get(route('secretary.schedules.index'))
             ->assertForbidden();
     }
+
+    public function test_secretary_can_randomize_and_save_rayon_week(): void
+    {
+        Student::factory()->count(3)->create(['class' => 'X PPLG 1']);
+        Student::factory()->count(3)->create(['class' => 'XI PPLG 1']);
+
+        $this->actingAs($this->secretary())
+            ->post(route('secretary.schedules.randomize'))
+            ->assertRedirect(route('secretary.schedules.index'))
+            ->assertSessionHas('rayon_preview');
+
+        $preview = session('rayon_preview');
+
+        $assignments = [];
+        foreach (Schedule::PICKET_DAYS as $day) {
+            foreach ($preview[$day] as $student) {
+                $assignments[$day][$student['id']] = $student['position'];
+            }
+        }
+
+        $this->actingAs($this->secretary())
+            ->post(route('secretary.schedules.randomize.save'), ['assignments' => $assignments])
+            ->assertRedirect(route('secretary.schedules.index'))
+            ->assertSessionHas('status');
+
+        $this->assertSame(5, Schedule::where('type', Schedule::TYPE_RAYON)->count());
+        $this->assertSame(6, Schedule::where('type', Schedule::TYPE_RAYON)->withCount('students')->get()->sum('students_count'));
+    }
+
+    public function test_randomize_requires_both_class_x_and_xi(): void
+    {
+        Student::factory()->count(3)->create(['class' => 'X PPLG 1']);
+
+        $this->actingAs($this->secretary())
+            ->post(route('secretary.schedules.randomize'))
+            ->assertRedirect()
+            ->assertSessionHas('randomize_error');
+    }
+
+    public function test_schedule_page_shows_rotation_table_and_separate_rayon_wc_sections(): void
+    {
+        Schedule::factory()->rayon()->create(['day' => 'Senin']);
+        Schedule::factory()->bathroom()->create([
+            'day' => 'Senin',
+            'location_detail' => 'WC PUTRI PAJAJARAN 1 LANTAI 4 PINTU 6',
+        ]);
+
+        $this->actingAs($this->secretary())
+            ->get(route('secretary.schedules.index'))
+            ->assertOk()
+            ->assertSee('Rotasi Tugas Piket 4 Minggu')
+            ->assertSee('Piket Rayon')
+            ->assertSee('Piket WC')
+            ->assertSee('Orang ke-1')
+            ->assertSee('Minggu 4')
+            ->assertSee('WC PUTRI PAJAJARAN 1 LANTAI 4 PINTU 6')
+            ->assertSee('Nama')
+            ->assertSee('Tugas')
+            ->assertDontSee('Acak Urutan Tugas Rotasi');
+    }
 }
