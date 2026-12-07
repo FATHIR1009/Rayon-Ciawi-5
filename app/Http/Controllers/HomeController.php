@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GalleryItem;
 use App\Models\Position;
 use App\Models\Schedule;
 use App\Models\Student;
@@ -97,6 +98,11 @@ class HomeController extends Controller
             ->sortBy(fn (Position $position) => $positionOrder[$position->name] ?? 999)
             ->values();
 
+        $galleryItems = GalleryItem::query()
+            ->orderByDesc('activity_date')
+            ->orderByDesc('id')
+            ->get();
+
         return view('welcome', [
             'rayonDays' => $rayonDays,
             'bathroomRooms' => $bathroomRooms,
@@ -109,6 +115,7 @@ class HomeController extends Controller
             'focusWeekRange' => PicketWeek::weekRangeLabel($focusDate),
             'focusIsToday' => $focusDate->isSameDay(PicketDay::today()),
             'positions' => $positions,
+            'galleryItems' => $galleryItems,
         ]);
     }
 }

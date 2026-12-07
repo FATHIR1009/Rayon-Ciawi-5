@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
+use App\Http\Controllers\Admin\GalleryController as AdminGalleryController;
 use App\Http\Controllers\Admin\PositionController as AdminPositionController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\StudentController as AdminStudentController;
@@ -48,6 +49,8 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::put('/positions/sekretaris', [AdminPositionController::class, 'updateSekretaris'])->name('positions.sekretaris');
 
         Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
+
+        Route::resource('galleries', AdminGalleryController::class)->except('show');
 
         Route::get('/picket-reports', [PicketHistoryController::class, 'index'])->name('picket-reports.index');
 

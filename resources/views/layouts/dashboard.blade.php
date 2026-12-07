@@ -39,6 +39,7 @@
         \App\Models\User::ROLE_ADMIN => [
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'icon' => 'grid'],
             ['label' => 'Data Siswa', 'route' => 'admin.students.index', 'active' => 'admin.students.*', 'icon' => 'users'],
+            ['label' => 'Galeri Kegiatan', 'route' => 'admin.galleries.index', 'active' => 'admin.galleries.*', 'icon' => 'image'],
             ['label' => 'Struktur Organisasi', 'route' => 'admin.positions.index', 'active' => 'admin.positions.*', 'icon' => 'sitemap'],
             ['label' => 'Jadwal Piket', 'route' => 'admin.schedules.index', 'active' => 'admin.schedules.*', 'icon' => 'calendar'],
             ['label' => 'Laporan Piket', 'route' => 'admin.picket-reports.index', 'active' => 'admin.picket-reports.*', 'icon' => 'report'],

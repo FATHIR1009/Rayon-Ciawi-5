@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\GalleryItem;
 use App\Models\Position;
 use App\Models\Schedule;
 use App\Models\Student;
@@ -75,12 +76,32 @@ class HomePageTest extends TestCase
             ->assertDontSee('Nama Belum Diisi');
     }
 
+    public function test_home_page_shows_gallery_items_with_details(): void
+    {
+        GalleryItem::factory()->create([
+            'title' => 'Kerja Bakti Rayon',
+            'activity_date' => '2026-11-21',
+            'description' => 'Anggota bergotong royong membersihkan area rayon.',
+            'image_path' => 'gallery/kerja-bakti.jpg',
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Galeri Kegiatan')
+            ->assertSee('Kerja Bakti Rayon')
+            ->assertSee('21 November 2026')
+            ->assertSee('Anggota bergotong royong membersihkan area rayon.')
+            ->assertDontSee('Data Tempat');
+    }
+
     public function test_home_page_handles_an_empty_database(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertSee('Belum ada jadwal rayon.')
             ->assertSee('Belum ada jadwal kamar mandi.')
-            ->assertSee('Data struktur organisasi belum tersedia.');
+            ->assertSee('Data struktur organisasi belum tersedia.')
+            ->assertSee('Belum ada foto kegiatan.')
+            ->assertDontSee('Data Tempat');
     }
 }
