@@ -39,7 +39,7 @@ class DashboardController extends Controller
             'recentPayments' => $recentPayments,
             'chart' => $this->chartData(),
             'student' => $student,
-            'scheduleDays' => Schedule::groupedByNearestDay($schedules),
+            'scheduleGroups' => Schedule::groupedByTypeAndNearestDay($schedules),
         ]);
     }
 

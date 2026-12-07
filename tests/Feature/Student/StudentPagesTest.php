@@ -48,6 +48,31 @@ class StudentPagesTest extends TestCase
             ->assertSee('Nyapu');
     }
 
+    public function test_student_schedule_page_separates_rayon_and_bathroom_duties(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
+
+        $student = Student::factory()->create();
+
+        $rayon = Schedule::factory()->rayon()->create(['day' => 'Rabu']);
+        $rayon->students()->attach($student->id, ['position' => 2]);
+
+        $bathroom = Schedule::factory()->bathroom()->create(['day' => 'Senin']);
+        $bathroom->students()->attach($student->id);
+
+        $this->actingAs($student->user)
+            ->get(route('student.schedule.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Piket Rayon',
+                'Rabu',
+                '9 Desember 2026',
+                'Piket WC',
+                'Senin',
+                '7 Desember 2026',
+            ]);
+    }
+
     public function test_student_can_view_profile(): void
     {
         $student = Student::factory()->create(['bio' => 'Bio lama']);

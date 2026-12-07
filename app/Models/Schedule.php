@@ -126,4 +126,19 @@ class Schedule extends Model
             ->sortBy(fn (array $group) => $group['date']?->timestamp ?? PHP_INT_MAX)
             ->values();
     }
+
+    /**
+     * Group schedules by picket type, then by the nearest date of each weekday.
+     *
+     * @param  Collection<int, Schedule>  $schedules
+     * @return array<string, Collection<int, array{day: string, date: ?CarbonImmutable, schedules: Collection<int, Schedule>}>>
+     */
+    public static function groupedByTypeAndNearestDay(Collection $schedules): array
+    {
+        return collect(self::TYPES)
+            ->map(fn (string $label, string $type) => self::groupedByNearestDay(
+                $schedules->where('type', $type)->values()
+            ))
+            ->all();
+    }
 }

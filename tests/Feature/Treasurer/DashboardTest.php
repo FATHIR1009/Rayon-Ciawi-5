@@ -50,4 +50,30 @@ class DashboardTest extends TestCase
             ->assertSee('7 Desember 2026')
             ->assertSee('Pel');
     }
+
+    public function test_treasurer_dashboard_separates_rayon_and_bathroom_schedules(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-05 09:00', 'Asia/Jakarta'));
+
+        $user = User::factory()->create(['role' => User::ROLE_TREASURER]);
+        $student = Student::factory()->create(['user_id' => $user->id]);
+
+        $rayon = Schedule::factory()->rayon()->create(['day' => 'Rabu']);
+        $rayon->students()->attach($student->id, ['position' => 3]);
+
+        $bathroom = Schedule::factory()->bathroom()->create(['day' => 'Senin']);
+        $bathroom->students()->attach($student->id);
+
+        $this->actingAs($user)
+            ->get(route('treasurer.dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Piket Rayon',
+                'Rabu',
+                '9 Desember 2026',
+                'Piket WC',
+                'Senin',
+                '7 Desember 2026',
+            ]);
+    }
 }

@@ -38,7 +38,7 @@ class DashboardController extends Controller
             'totalInfaq' => $totalInfaq,
             'pendingInfaq' => $pendingInfaq,
             'schedules' => $schedules,
-            'scheduleDays' => Schedule::groupedByNearestDay($schedules),
+            'scheduleGroups' => Schedule::groupedByTypeAndNearestDay($schedules),
         ]);
     }
 }

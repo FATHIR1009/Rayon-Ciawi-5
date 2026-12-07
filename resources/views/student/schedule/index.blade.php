@@ -28,29 +28,25 @@
             </div>
         </div>
 
-        @if ($days->isEmpty())
-            <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-14 text-center">
-                <p class="text-[13px] font-semibold text-[#1E2B49]">Belum ada jadwal piket.</p>
-                <p class="mt-1 text-[11px] text-[#6B7C96]">Jadwal akan muncul di sini setelah diatur oleh Pembimbing Siswa.</p>
-            </div>
-        @else
-            <div class="mb-4 rounded-lg border border-[#304970]/15 bg-[#304970]/5 px-4 py-3">
-                <p class="text-[11px] font-semibold text-[#304970]">
-                    Tugas rayon bergilir otomatis setiap Senin dalam siklus {{ \App\Support\PicketWeek::WEEKS }} minggu.
-                    Minggu ini putaran ke-{{ $currentWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}
-                    ({{ \App\Support\PicketWeek::weekRangeLabel(\App\Support\PicketDay::today()) }}).
-                </p>
-            </div>
+        <div class="mb-4 rounded-lg border border-[#304970]/15 bg-[#304970]/5 px-4 py-3">
+            <p class="text-[11px] font-semibold text-[#304970]">
+                Tugas rayon bergilir otomatis setiap Senin dalam siklus {{ \App\Support\PicketWeek::WEEKS }} minggu.
+                Minggu ini putaran ke-{{ $currentWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}
+                ({{ \App\Support\PicketWeek::weekRangeLabel(\App\Support\PicketDay::today()) }}).
+            </p>
+        </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                @foreach ($days as $group)
-                    @include('layouts.partials.personal-schedule-card', [
-                        'day' => $group['day'],
-                        'date' => $group['date'],
-                        'schedules' => $group['schedules'],
-                    ])
-                @endforeach
-            </div>
-        @endif
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            @include('layouts.partials.personal-schedule-section', [
+                'type' => \App\Models\Schedule::TYPE_RAYON,
+                'title' => 'Piket Rayon',
+                'groups' => $scheduleGroups[\App\Models\Schedule::TYPE_RAYON],
+            ])
+            @include('layouts.partials.personal-schedule-section', [
+                'type' => \App\Models\Schedule::TYPE_BATHROOM,
+                'title' => 'Piket WC',
+                'groups' => $scheduleGroups[\App\Models\Schedule::TYPE_BATHROOM],
+            ])
+        </div>
     @endif
 @endsection

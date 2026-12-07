@@ -120,21 +120,18 @@
                 <a href="{{ route('student.schedule.index') }}" class="text-[10px] font-bold text-[#E8863A]">Lihat semua</a>
             </div>
 
-            @if ($scheduleDays->isEmpty())
-                <div class="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-10 text-center">
-                    <p class="text-[12px] font-semibold text-[#1E2B49]">Belum ada jadwal piket untuk Anda.</p>
-                </div>
-            @else
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    @foreach ($scheduleDays as $group)
-                        @include('layouts.partials.personal-schedule-card', [
-                            'day' => $group['day'],
-                            'date' => $group['date'],
-                            'schedules' => $group['schedules'],
-                        ])
-                    @endforeach
-                </div>
-            @endif
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                @include('layouts.partials.personal-schedule-section', [
+                    'type' => \App\Models\Schedule::TYPE_RAYON,
+                    'title' => 'Piket Rayon',
+                    'groups' => $scheduleGroups[\App\Models\Schedule::TYPE_RAYON],
+                ])
+                @include('layouts.partials.personal-schedule-section', [
+                    'type' => \App\Models\Schedule::TYPE_BATHROOM,
+                    'title' => 'Piket WC',
+                    'groups' => $scheduleGroups[\App\Models\Schedule::TYPE_BATHROOM],
+                ])
+            </div>
         </div>
     @endif
 @endsection

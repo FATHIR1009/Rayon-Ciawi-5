@@ -23,7 +23,7 @@ class ScheduleController extends Controller
 
         return view('student.schedule.index', [
             'student' => $student,
-            'days' => Schedule::groupedByNearestDay($schedules),
+            'scheduleGroups' => Schedule::groupedByTypeAndNearestDay($schedules),
             'currentWeek' => PicketWeek::currentWeek(),
         ]);
     }
