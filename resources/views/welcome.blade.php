@@ -20,306 +20,356 @@
         body {
             font-family: 'Inter', sans-serif; /* Fallback font */
         }
-        
-        /* Connector lines for tree */
-        .tree-line-vertical {
-            width: 1px;
-            height: 30px;
-            background-color: #a0aec0;
-            margin: 0 auto;
+
+        /* Landing page baru — layout lama disembunyikan agar route dan data tetap utuh */
+        body > nav,
+        body > section,
+        body > footer {
+            display: none !important;
         }
-        .tree-line-horizontal {
-            border-top: 1px solid #a0aec0;
-            width: 70%;
-            margin: 0 auto;
-            position: relative;
-            top: 15px;
-            z-index: -1;
+
+        .landing-page {
+            --navy: #243454;
+            --orange: #f28b3c;
+            --cream: #fff7ef;
+            background: #f7f8fc;
+        }
+
+        .landing-page .hero-grid {
+            background:
+                radial-gradient(circle at 82% 22%, rgba(242, 139, 60, .22), transparent 18rem),
+                linear-gradient(135deg, #243454 0%, #304665 100%);
+        }
+
+        .stack-card {
+            position: absolute;
+            inset: 0;
+            transition: transform .75s cubic-bezier(.2,.8,.2,1), opacity .75s, z-index .75s;
+            transform-origin: bottom center;
+        }
+
+        .stack-card[data-position="0"] { transform: translate(-8%, 2%) rotate(-7deg) scale(.88); opacity: .72; z-index: 1; }
+        .stack-card[data-position="1"] { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; z-index: 3; }
+        .stack-card[data-position="2"] { transform: translate(8%, 2%) rotate(7deg) scale(.88); opacity: .72; z-index: 2; }
+
+        .ticker-track { animation: ticker 24s linear infinite; }
+        .float-soft { animation: floatSoft 5s ease-in-out infinite; }
+        .float-soft-delay { animation: floatSoft 5.5s ease-in-out infinite .8s; }
+
+        @keyframes ticker { to { transform: translateX(-50%); } }
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ticker-track, .float-soft, .float-soft-delay { animation: none; }
+            .stack-card { transition: none; }
         }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="bg-white text-gray-800">
 
-    <!-- Navbar -->
-    <nav class="flex items-center justify-between px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
-        <div class="text-xl font-bold text-navy">
-            Rayon Ciawi 5
-        </div>
-        <div class="hidden md:flex space-x-8 text-sm font-semibold text-navy">
-            <a href="#struktur" class="hover:text-orange-custom transition">Struktur</a>
-            <a href="#jadwal" class="hover:text-orange-custom transition">Jadwal</a>
-            <a href="#galeri" class="hover:text-orange-custom transition">Galeri</a>
-        </div>
-        <div>
-            <a href="{{ url('/login') }}" class="bg-orange-custom hover:bg-orange-600 text-white px-6 py-2 rounded text-sm font-bold shadow transition">
-                LOGIN
-            </a>
-        </div>
-    </nav>
+    <div class="landing-page min-h-screen overflow-hidden text-[var(--navy)]">
+        <header class="fixed inset-x-0 top-0 z-50 px-4 pt-4 md:px-8">
+            <nav class="mx-auto flex max-w-7xl items-center justify-between rounded-full border border-white/60 bg-white/90 px-5 py-3 shadow-[0_12px_40px_rgba(36,52,84,.12)] backdrop-blur-xl md:px-7">
+                <a href="#beranda" class="flex items-center gap-3" aria-label="Beranda Rayon Ciawi 5">
+                    <span class="grid h-10 w-10 place-items-center rounded-full bg-[var(--navy)] text-lg font-black text-white">C5</span>
+                    <span>
+                        <span class="block text-sm font-black leading-none">Rayon Ciawi 5</span>
+                        <span class="mt-1 block text-[9px] font-bold uppercase tracking-[.22em] text-[var(--orange)]">Portal Siswa</span>
+                    </span>
+                </a>
 
-    <!-- Hero Section -->
-    <section class="bg-navy pt-20 pb-24 px-8 md:px-16 flex flex-col md:flex-row items-center justify-between">
-        <div class="w-full md:w-1/2 text-white pr-0 md:pr-12 mb-10 md:mb-0">
-            <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight">
-                Portal Informasi Rayon Ciawi 5
-            </h1>
-            <p class="text-gray-300 text-base md:text-lg mb-8 leading-relaxed max-w-lg">
-                Sistem informasi terpadu untuk pengelolaan data rayon, jadwal piket, koordinasi kepengurusan, dan transparansi keuangan secara digital.
-            </p>
-            <a href="#struktur" class="inline-block bg-orange-custom hover:bg-orange-600 text-white font-bold py-3 px-8 rounded shadow-lg transition">
-                JELAJAHI PORTAL
-            </a>
-        </div>
-        <div class="w-full md:w-1/2 flex justify-center md:justify-end">
-            <!-- Hero Image -->
-            <div class="w-full max-w-lg aspect-[4/3] rounded-xl shadow-lg overflow-hidden">
-                <img src="{{ asset('images/tempat/gedung-utama.jpeg') }}" alt="Rayon Ciawi 5" class="w-full h-full object-cover">
-            </div>
-        </div>
-    </section>
-
-    <!-- Struktur Organisasi Section -->
-    <section id="struktur" class="py-20" style="background-color: var(--color-bg-light);">
-        <div class="container mx-auto px-4 text-center">
-            <h2 class="text-3xl font-bold text-navy mb-2">Struktur Organisasi</h2>
-            <p class="text-gray-500 text-sm mb-4">Kepengurusan Rayon Ciawi 5 Periode 2026/2027</p>
-            <div class="w-12 h-1 bg-orange-custom mx-auto mb-12 rounded"></div>
-
-            <div class="mx-auto grid max-w-5xl grid-cols-1 gap-5 text-left sm:grid-cols-2 lg:grid-cols-3">
-                @forelse ($positions as $position)
-                    <div class="rounded-xl border bg-white p-5 shadow {{ $loop->first ? 'border-orange-custom ring-2 ring-orange-custom/30' : 'border-gray-100' }}">
-                        <div class="flex items-start justify-between gap-3">
-                            <h3 class="text-sm font-bold text-navy">{{ $position->name }}</h3>
-                            <span class="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600">
-                                {{ $position->students->count() }}
-                            </span>
-                        </div>
-                        <ul class="mt-3 space-y-1.5">
-                            @forelse ($position->students as $student)
-                                <li class="flex items-start gap-2 text-xs text-gray-500">
-                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-custom"></span>
-                                    <span>{{ $student->name }}</span>
-                                </li>
-                            @empty
-                                <li class="text-xs italic text-gray-400">Belum ada anggota.</li>
-                            @endforelse
-                        </ul>
-                    </div>
-                @empty
-                    <p class="col-span-full rounded-xl border border-dashed border-gray-200 bg-white px-6 py-10 text-center text-sm text-gray-400">
-                        Data struktur organisasi belum tersedia.
-                    </p>
-                @endforelse
-            </div>
-        </div>
-    </section>
-
-    <!-- Jadwal Section -->
-    <section id="jadwal" class="py-20 bg-white">
-        <div class="container mx-auto px-4 lg:px-20">
-            
-            <div class="mb-8 text-center">
-                <h2 class="text-3xl font-bold text-navy mb-2">{{ $focusIsToday ? 'Piket Hari Ini' : 'Piket Berikutnya' }}</h2>
-                <p class="text-gray-500 text-sm">Jadwal piket rayon dan kamar mandi</p>
-                <div class="w-12 h-1 bg-orange-custom mx-auto mt-4 rounded"></div>
-            </div>
-
-            <div class="mb-4 flex flex-wrap items-center justify-center gap-2">
-                <span class="rounded-full bg-navy px-4 py-1.5 text-sm font-bold text-white">
-                    {{ $focusLabel }}
-                </span>
-                <span class="rounded-full bg-orange-100 px-4 py-1.5 text-xs font-bold text-orange-600">
-                    Minggu ke-{{ $focusWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}
-                </span>
-                <span class="rounded-full bg-gray-100 px-4 py-1.5 text-xs font-semibold text-gray-600">
-                    {{ $focusWeekRange }}
-                </span>
-            </div>
-
-            <p class="mx-auto mb-10 max-w-xl text-center text-xs leading-relaxed text-gray-500">
-                Tugas rayon bergilir otomatis setiap Senin dalam siklus {{ \App\Support\PicketWeek::WEEKS }} minggu.
-                Saat ini putaran ke-{{ $focusWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}.
-            </p>
-
-            <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-                <div class="overflow-hidden rounded-xl border border-gray-100 shadow">
-                    <div class="bg-navy px-6 py-4 text-white">
-                        <h3 class="text-lg font-bold">Piket Rayon</h3>
-                        <p class="text-xs text-gray-300">{{ $focusLabel }}</p>
-                    </div>
-                    @if ($rayonFocus && $rayonFocus['students']->isNotEmpty())
-                        <ul class="divide-y divide-gray-100">
-                            @foreach ($rayonFocus['students'] as $petugas)
-                                <li class="flex flex-wrap items-center justify-between gap-2 px-6 py-3">
-                                    <span class="text-sm text-gray-700">{{ $petugas['name'] }}</span>
-                                    @if ($petugas['task'])
-                                        <span class="rounded bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-600">{{ $petugas['task'] }}</span>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal rayon.</p>
-                    @endif
+                <div class="hidden items-center gap-1 rounded-full bg-[#f3f5f8] p-1 md:flex">
+                    <a href="#beranda" class="rounded-full bg-[var(--navy)] px-5 py-2 text-xs font-bold text-white">Beranda</a>
+                    <a href="#struktur" class="rounded-full px-5 py-2 text-xs font-bold text-[var(--navy)] transition hover:bg-white">Struktur</a>
+                    <a href="#jadwal" class="rounded-full px-5 py-2 text-xs font-bold text-[var(--navy)] transition hover:bg-white">Jadwal</a>
+                    <a href="#galeri" class="rounded-full px-5 py-2 text-xs font-bold text-[var(--navy)] transition hover:bg-white">Galeri</a>
                 </div>
 
-                <div class="overflow-hidden rounded-xl border border-gray-100 shadow">
-                    <div class="bg-navy px-6 py-4 text-white">
-                        <h3 class="text-lg font-bold">Piket Kamar Mandi</h3>
-                        <p class="text-xs text-gray-300">{{ $focusLabel }}</p>
+                <a href="{{ url('/login') }}" class="rounded-full bg-[var(--orange)] px-5 py-2.5 text-xs font-black text-white shadow-[0_8px_20px_rgba(242,139,60,.28)] transition hover:-translate-y-0.5 hover:bg-[#df7830]">
+                    LOGIN
+                </a>
+            </nav>
+        </header>
+
+        <main>
+            <section id="beranda" class="hero-grid relative min-h-[720px] overflow-hidden px-5 pt-32 md:min-h-[760px] md:px-10 md:pt-36">
+                <div class="absolute left-[-4rem] top-36 h-32 w-32 rounded-full border border-white/10"></div>
+                <div class="absolute left-14 top-52 h-3 w-3 rounded-full bg-[var(--orange)] shadow-[0_0_30px_rgba(242,139,60,.8)]"></div>
+                <div class="absolute right-8 top-28 h-20 w-20 rounded-full border border-dashed border-white/20"></div>
+
+                <div class="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[.92fr_1.08fr]">
+                    <div class="relative z-10 text-white">
+                        <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.18em] backdrop-blur">
+                            <span class="h-2 w-2 rounded-full bg-[var(--orange)]"></span>
+                            Portal informasi rayon
+                        </div>
+                        <h1 class="max-w-xl text-5xl font-black leading-[.96] tracking-[-.05em] md:text-7xl">
+                            Semangat<br>
+                            <span class="text-[var(--orange)]">Ciawi 5</span><br>
+                            Bersama
+                        </h1>
+                        <p class="mt-7 max-w-lg text-sm leading-7 text-white/70 md:text-base">
+                            Sistem informasi terpadu untuk pengelolaan data rayon, jadwal piket, koordinasi kepengurusan, dan transparansi kegiatan secara digital.
+                        </p>
+                        <div class="mt-8 flex flex-wrap gap-3">
+                            <a href="#jadwal" class="group flex items-center gap-3 rounded-full bg-[var(--orange)] px-6 py-3.5 text-sm font-black shadow-[0_14px_30px_rgba(242,139,60,.28)] transition hover:-translate-y-1">
+                                Lihat Jadwal
+                                <span class="grid h-7 w-7 place-items-center rounded-full bg-white text-[var(--orange)] transition group-hover:rotate-45">↗</span>
+                            </a>
+                            <a href="#struktur" class="rounded-full border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-bold backdrop-blur transition hover:bg-white hover:text-[var(--navy)]">
+                                Struktur Organisasi
+                            </a>
+                        </div>
+
+                        <div class="mt-10 flex items-center gap-4">
+                            <div class="flex -space-x-3">
+                                <span class="grid h-10 w-10 place-items-center rounded-full border-2 border-[#304665] bg-[var(--orange)] text-xs font-black">K5</span>
+                                <span class="grid h-10 w-10 place-items-center rounded-full border-2 border-[#304665] bg-[#f6bb78] text-xs font-black">R5</span>
+                                <span class="grid h-10 w-10 place-items-center rounded-full border-2 border-[#304665] bg-white text-xs font-black text-[var(--navy)]">C5</span>
+                            </div>
+                            <div>
+                                <p class="text-sm font-black">Aktif & Terkoordinasi</p>
+                                <p class="mt-0.5 text-xs text-white/55">Rayon Ciawi 5 • 2026/2027</p>
+                            </div>
+                        </div>
                     </div>
-                    @if ($bathroomFocus->isNotEmpty())
-                        <div class="divide-y divide-gray-100">
-                            @foreach ($bathroomFocus as $room)
-                                <div class="px-6 py-3">
-                                    <p class="text-xs font-semibold text-navy">{{ $room['room'] }}</p>
-                                    <p class="mt-1 text-xs text-gray-500">{{ $room['students']->join(', ') }}</p>
+
+                    <div class="relative mx-auto h-[440px] w-full max-w-[620px] md:h-[520px]">
+                        @php
+                            $heroCards = [
+                                ['image' => asset('images/tempat/gedung-utama.jpeg'), 'label' => 'Gedung Utama', 'number' => '01'],
+                                ['image' => asset('images/tempat/ruang-217.jpeg'), 'label' => 'Ruang Aktivitas', 'number' => '02'],
+                                ['image' => asset('images/tempat/panggung-kegiatan.jpeg'), 'label' => 'Kegiatan Rayon', 'number' => '03'],
+                            ];
+                        @endphp
+                        <div id="hero-stack" class="absolute inset-x-[8%] bottom-0 top-0">
+                            @foreach ($heroCards as $cardIndex => $card)
+                                <article class="stack-card overflow-hidden rounded-[2rem] border-[7px] border-white/90 bg-white shadow-[0_30px_70px_rgba(12,26,48,.32)]" data-card="{{ $cardIndex }}" data-position="{{ $cardIndex }}">
+                                    <img src="{{ $card['image'] }}" alt="{{ $card['label'] }}" class="h-full w-full object-cover">
+                                    <div class="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-[var(--navy)]/90 via-[var(--navy)]/25 to-transparent px-6 pb-5 pt-20 text-white">
+                                        <div>
+                                            <p class="text-[10px] font-bold uppercase tracking-[.2em] text-white/65">Dokumentasi</p>
+                                            <p class="mt-1 text-lg font-black">{{ $card['label'] }}</p>
+                                        </div>
+                                        <span class="grid h-11 w-11 place-items-center rounded-full bg-[var(--orange)] text-sm font-black">{{ $card['number'] }}</span>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                        <div class="absolute bottom-3 right-0 z-20 flex gap-2">
+                            <button type="button" id="stack-prev" class="grid h-12 w-12 place-items-center rounded-full border border-white/20 bg-white/10 text-xl text-white backdrop-blur transition hover:bg-white hover:text-[var(--navy)]" aria-label="Kartu sebelumnya">←</button>
+                            <button type="button" id="stack-next" class="grid h-12 w-12 place-items-center rounded-full bg-white text-xl text-[var(--navy)] shadow-lg transition hover:bg-[var(--orange)] hover:text-white" aria-label="Kartu berikutnya">→</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="absolute inset-x-0 bottom-0 h-16 overflow-hidden border-t border-white/10 bg-white/5 backdrop-blur">
+                    <div class="ticker-track flex w-max items-center gap-10 whitespace-nowrap py-5 text-xs font-black uppercase tracking-[.18em] text-white/65">
+                        @for ($i = 0; $i < 2; $i++)
+                            <span>Disiplin</span><span class="text-[var(--orange)]">✦</span>
+                            <span>Gotong Royong</span><span class="text-[var(--orange)]">✦</span>
+                            <span>Kepedulian</span><span class="text-[var(--orange)]">✦</span>
+                            <span>Kerja Sama</span><span class="text-[var(--orange)]">✦</span>
+                        @endfor
+                    </div>
+                </div>
+            </section>
+
+            <section id="jadwal" class="relative bg-[#fff9f3] px-5 py-24 md:px-10">
+                <div class="mx-auto max-w-7xl">
+                    <div class="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[.22em] text-[var(--orange)]">Agenda Hari Ini</p>
+                            <h2 class="mt-3 text-4xl font-black tracking-tight md:text-5xl">{{ $focusIsToday ? 'Piket Hari Ini' : 'Piket Berikutnya' }}</h2>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="rounded-full bg-[var(--navy)] px-4 py-2 text-xs font-bold text-white">{{ $focusLabel }}</span>
+                            <span class="rounded-full border border-[#eadfd4] bg-white px-4 py-2 text-xs font-bold">Minggu ke-{{ $focusWeek }} dari {{ \App\Support\PicketWeek::WEEKS }}</span>
+                            <span class="rounded-full border border-[#eadfd4] bg-white px-4 py-2 text-xs font-bold">{{ $focusWeekRange }}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
+                        <article class="overflow-hidden rounded-[2rem] bg-[var(--navy)] p-6 text-white shadow-[0_24px_60px_rgba(36,52,84,.16)] md:p-8">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-[.18em] text-white/50">Piket Utama</p>
+                                    <h3 class="mt-2 text-2xl font-black">Piket Rayon</h3>
                                 </div>
+                                <span class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--orange)] text-xl">⚡</span>
+                            </div>
+                            @if ($rayonFocus && $rayonFocus['students']->isNotEmpty())
+                                <div class="mt-8 grid gap-3 sm:grid-cols-2">
+                                    @foreach ($rayonFocus['students'] as $petugas)
+                                        <div class="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.07] px-4 py-4">
+                                            <span class="text-sm font-bold">{{ $petugas['name'] }}</span>
+                                            @if ($petugas['task'])
+                                                <span class="ml-3 rounded-full bg-[var(--orange)] px-2.5 py-1 text-[9px] font-black uppercase">{{ $petugas['task'] }}</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mt-8 rounded-2xl border border-dashed border-white/20 py-10 text-center text-sm text-white/50">Belum ada jadwal rayon.</p>
+                            @endif
+                        </article>
+
+                        <article class="rounded-[2rem] border border-[#eadfd4] bg-white p-6 shadow-[0_20px_50px_rgba(36,52,84,.08)] md:p-8">
+                            <p class="text-xs font-black uppercase tracking-[.18em] text-[var(--orange)]">Area Kebersihan</p>
+                            <h3 class="mt-2 text-2xl font-black">Piket Kamar Mandi</h3>
+                            @if ($bathroomFocus->isNotEmpty())
+                                <div class="mt-7 space-y-3">
+                                    @foreach ($bathroomFocus as $room)
+                                        <div class="rounded-2xl bg-[#fff7ef] p-4">
+                                            <p class="text-xs font-black text-[var(--navy)]">{{ $room['room'] }}</p>
+                                            <p class="mt-2 text-xs leading-5 text-gray-500">{{ $room['students']->join(', ') }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mt-8 rounded-2xl border border-dashed border-gray-200 py-10 text-center text-sm text-gray-400">Belum ada jadwal kamar mandi.</p>
+                            @endif
+                        </article>
+                    </div>
+
+                    <details class="group mt-5 overflow-hidden rounded-[1.5rem] border border-[#eadfd4] bg-white">
+                        <summary class="flex cursor-pointer list-none items-center justify-between px-6 py-5">
+                            <div>
+                                <p class="font-black">Lihat jadwal lengkap</p>
+                                <p class="mt-1 text-xs text-gray-400">Seluruh hari dan seluruh kamar mandi</p>
+                            </div>
+                            <span class="grid h-10 w-10 place-items-center rounded-full bg-[#fff1e5] text-[var(--orange)] transition group-open:rotate-45">+</span>
+                        </summary>
+                        <div class="grid border-t border-[#eadfd4] md:grid-cols-2">
+                            <div class="p-6">
+                                <p class="mb-4 text-sm font-black">Jadwal Mingguan Rayon</p>
+                                @forelse ($rayonDays as $rayon)
+                                    <div class="flex gap-4 border-b border-gray-100 py-3 text-xs">
+                                        <span class="w-16 shrink-0 font-black">{{ $rayon['day'] }}</span>
+                                        <span class="text-gray-500">
+                                            @forelse ($rayon['students'] as $petugas)
+                                                {{ $petugas['name'] }}@if (!$loop->last), @endif
+                                            @empty Belum ada petugas @endforelse
+                                        </span>
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-gray-400">Belum ada jadwal rayon.</p>
+                                @endforelse
+                            </div>
+                            <div class="border-t border-[#eadfd4] p-6 md:border-l md:border-t-0">
+                                <p class="mb-4 text-sm font-black">Jadwal Piket Kamar Mandi</p>
+                                @forelse ($bathroomRooms as $room)
+                                    <div class="border-b border-gray-100 py-3 text-xs">
+                                        <p class="font-black text-[var(--navy)]">{{ $room['room'] }}</p>
+                                        @foreach ($room['days'] as $day)
+                                            <p class="mt-1 text-gray-500"><b>{{ $day['day'] }}</b>: {{ $day['students']->join(', ') }}</p>
+                                        @endforeach
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-gray-400">Belum ada jadwal kamar mandi.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <section id="struktur" class="bg-white px-5 py-24 md:px-10">
+                <div class="mx-auto max-w-7xl">
+                    <div class="mx-auto max-w-2xl text-center">
+                        <p class="text-xs font-black uppercase tracking-[.22em] text-[var(--orange)]">Kepengurusan</p>
+                        <h2 class="mt-3 text-4xl font-black tracking-tight md:text-5xl">Struktur Organisasi</h2>
+                        <p class="mt-4 text-sm text-gray-400">Kepengurusan Rayon Ciawi 5 Periode 2026/2027</p>
+                    </div>
+
+                    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @forelse ($positions as $position)
+                            <article class="group rounded-[1.75rem] border border-gray-100 bg-[#fafbfc] p-6 transition hover:-translate-y-2 hover:border-[#f4c79f] hover:bg-white hover:shadow-[0_20px_50px_rgba(36,52,84,.10)] {{ $loop->first ? 'lg:col-span-1' : '' }}">
+                                <div class="flex items-start justify-between">
+                                    <span class="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--navy)] text-sm font-black text-white">{{ str($position->name)->substr(0, 1) }}</span>
+                                    <span class="rounded-full bg-[#fff1e5] px-3 py-1 text-[10px] font-black text-[var(--orange)]">{{ $position->students->count() }} Orang</span>
+                                </div>
+                                <h3 class="mt-5 font-black">{{ $position->name }}</h3>
+                                <ul class="mt-4 space-y-2">
+                                    @forelse ($position->students as $student)
+                                        <li class="flex items-center gap-2 text-xs text-gray-500"><span class="h-1.5 w-1.5 rounded-full bg-[var(--orange)]"></span>{{ $student->name }}</li>
+                                    @empty
+                                        <li class="text-xs italic text-gray-400">Belum ada anggota.</li>
+                                    @endforelse
+                                </ul>
+                            </article>
+                        @empty
+                            <p class="col-span-full rounded-[1.75rem] border border-dashed border-gray-200 py-12 text-center text-sm text-gray-400">Data struktur organisasi belum tersedia.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
+
+            <section id="galeri" class="bg-[var(--navy)] px-5 py-24 text-white md:px-10">
+                <div class="mx-auto max-w-7xl">
+                    <div class="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[.22em] text-[var(--orange)]">Moments</p>
+                            <h2 class="mt-3 text-4xl font-black md:text-5xl">Galeri Kegiatan</h2>
+                        </div>
+                        <p class="max-w-md text-sm leading-6 text-white/55">Dokumentasi aktivitas rutin dan kebersamaan di Rayon Ciawi 5.</p>
+                    </div>
+
+                    @if ($galleryItems->isEmpty())
+                        <p class="mt-10 rounded-[1.75rem] border border-dashed border-white/20 py-12 text-center text-sm text-white/50">Belum ada foto kegiatan.</p>
+                    @else
+                        <div class="mt-10 grid gap-5 md:grid-cols-3">
+                            @foreach ($galleryItems as $item)
+                                <article class="group overflow-hidden rounded-[1.75rem] bg-white text-[var(--navy)]">
+                                    <div class="aspect-[4/3] overflow-hidden">
+                                        <img src="{{ $item->imageUrl() }}" alt="{{ $item->title }}" class="h-full w-full object-cover transition duration-700 group-hover:scale-110">
+                                    </div>
+                                    <div class="p-5">
+                                        <p class="text-[10px] font-black uppercase tracking-[.16em] text-[var(--orange)]">{{ $item->activity_date->locale('id')->translatedFormat('d F Y') }}</p>
+                                        <h3 class="mt-2 text-lg font-black">{{ $item->title }}</h3>
+                                        <p class="mt-2 text-xs leading-5 text-gray-500">{{ $item->description }}</p>
+                                    </div>
+                                </article>
                             @endforeach
                         </div>
-                    @else
-                        <p class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal kamar mandi.</p>
                     @endif
                 </div>
+            </section>
+        </main>
+
+        <footer class="bg-[#1b2943] px-5 py-8 text-white md:px-10">
+            <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
+                <a href="#beranda" class="text-lg font-black">Rayon Ciawi 5</a>
+                <p class="text-xs text-white/45">&copy; 2025 Rayon Ciawi 5. All rights reserved.</p>
             </div>
+        </footer>
+    </div>
 
-            <details class="group mt-10 overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4">
-                    <div>
-                        <p class="text-sm font-bold text-navy">Lihat jadwal lengkap</p>
-                        <p class="text-xs text-gray-500">Seluruh hari dan seluruh kamar mandi</p>
-                    </div>
-                    <span class="text-xs font-bold text-orange-custom group-open:hidden">Buka</span>
-                    <span class="hidden text-xs font-bold text-orange-custom group-open:inline">Tutup</span>
-                </summary>
+    <script>
+        (() => {
+            const cards = [...document.querySelectorAll('.stack-card')];
+            if (!cards.length) return;
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-gray-100 p-6">
-                <!-- Jadwal Mingguan -->
-                <div class="rounded-xl overflow-hidden shadow border border-gray-100">
-                    <div class="bg-navy text-white px-6 py-4">
-                        <h3 class="font-bold text-lg">Jadwal Mingguan Rayon</h3>
-                        <p class="text-xs text-gray-300">Pembagian tugas harian rayon, tugas berputar tiap minggu</p>
-                    </div>
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="bg-navy text-white">
-                                <th class="py-3 px-6 font-semibold w-1/3">Hari</th>
-                                <th class="py-3 px-6 font-semibold">Nama Siswa</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-gray-700">
-                            @forelse ($rayonDays as $rayon)
-                                <tr class="{{ $loop->even ? 'bg-gray-50' : '' }} border-b">
-                                    <td class="px-6 py-3 align-top font-bold text-navy">{{ $rayon['day'] }}</td>
-                                    <td class="px-6 py-3">
-                                        <div class="flex flex-wrap gap-x-3 gap-y-1.5">
-                                            @forelse ($rayon['students'] as $petugas)
-                                                <span class="inline-flex items-center gap-1.5">
-                                                    <span>{{ $petugas['name'] }}</span>
-                                                    @if ($petugas['task'])
-                                                        <span class="rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-orange-600">{{ $petugas['task'] }}</span>
-                                                    @endif
-                                                </span>
-                                            @empty
-                                                <span class="text-xs italic text-gray-400">Belum ada petugas</span>
-                                            @endforelse
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="2" class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal rayon.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+            let active = 1;
+            const rotate = (direction) => {
+                active = (active + direction + cards.length) % cards.length;
+                cards.forEach((card, index) => {
+                    const relative = (index - active + cards.length) % cards.length;
+                    card.dataset.position = String(relative);
+                });
+            };
 
-                <!-- Jadwal Bulanan Kamar Mandi -->
-                <div class="rounded-xl overflow-hidden shadow border border-gray-100">
-                    <div class="bg-navy text-white px-6 py-4">
-                        <h3 class="font-bold text-lg">Jadwal Piket Kamar Mandi</h3>
-                        <p class="text-xs text-gray-300">Pembagian petugas dan lokasi kamar mandi</p>
-                    </div>
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="bg-navy text-white">
-                                <th class="w-2/5 py-3 px-6 font-semibold">Lokasi</th>
-                                <th class="py-3 px-6 font-semibold">Hari &amp; Petugas</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-gray-700">
-                            @forelse ($bathroomRooms as $room)
-                                <tr class="{{ $loop->even ? 'bg-gray-50' : '' }} border-b">
-                                    <td class="px-6 py-3 align-top text-xs font-semibold text-navy">{{ $room['room'] }}</td>
-                                    <td class="px-6 py-3">
-                                        <div class="space-y-1">
-                                            @foreach ($room['days'] as $day)
-                                                <p class="text-xs">
-                                                    <span class="font-bold text-navy">{{ $day['day'] }}</span>:
-                                                    {{ $day['students']->join(', ') }}
-                                                </p>
-                                            @endforeach
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="2" class="px-6 py-8 text-center text-xs text-gray-400">Belum ada jadwal kamar mandi.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                </div>
-            </details>
+            document.getElementById('stack-next')?.addEventListener('click', () => rotate(1));
+            document.getElementById('stack-prev')?.addEventListener('click', () => rotate(-1));
 
-        </div>
-    </section>
-
-    <!-- Galeri Section -->
-    <section id="galeri" class="py-20" style="background-color: var(--color-bg-light);">
-        <div class="container mx-auto px-4 text-center">
-            <h2 class="text-3xl font-bold text-navy mb-2">Galeri Kegiatan</h2>
-            <p class="text-gray-500 text-sm mb-4">Dokumentasi aktivitas rutin dan kebersamaan di Rayon Ciawi 5</p>
-            <div class="w-12 h-1 bg-orange-custom mx-auto mb-12 rounded"></div>
-
-            @if ($galleryItems->isEmpty())
-                <p class="mx-auto max-w-md rounded-xl border border-dashed border-gray-200 bg-white px-6 py-10 text-sm text-gray-400">
-                    Belum ada foto kegiatan.
-                </p>
-            @else
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto text-left">
-                    @foreach ($galleryItems as $item)
-                        <article class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden group flex flex-col">
-                            <div class="aspect-[4/3] overflow-hidden">
-                                <img src="{{ $item->imageUrl() }}" alt="{{ $item->title }}"
-                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            </div>
-                            <div class="p-5 flex flex-col flex-1">
-                                <span class="inline-block self-start bg-orange-100 text-orange-600 text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded mb-3">
-                                    {{ $item->activity_date->locale('id')->translatedFormat('d F Y') }}
-                                </span>
-                                <h3 class="text-navy font-bold text-lg mb-1">{{ $item->title }}</h3>
-                                <p class="text-gray-500 text-sm leading-relaxed">{{ $item->description }}</p>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-navy text-white py-6 border-t border-gray-700">
-        <div class="container mx-auto px-8 flex flex-col md:flex-row justify-between items-center">
-            <div class="font-bold text-lg mb-4 md:mb-0">Rayon Ciawi 5</div>
-            <div class="text-sm text-gray-400">
-                &copy; 2025 Rayon Ciawi 5. All rights reserved.
-            </div>
-        </div>
-    </footer>
-
-</body>
-</html>
+            let timer = window.setInterval(() => rotate(1), 3800);
+            document.getElementById('hero-stack')?.addEventListener('mouseenter', () => window.clearInterval(timer));
+            document.getElementById('hero-stack')?.addEventListener('mouseleave', () => {
+                timer = window.setInterval(() => rotate(1), 3800);
+            });
+        })();
+    </script>
