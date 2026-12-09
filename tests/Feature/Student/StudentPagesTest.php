@@ -86,6 +86,35 @@ class StudentPagesTest extends TestCase
             ]);
     }
 
+    public function test_student_schedule_hides_days_that_have_already_passed_this_week(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-09 09:00', 'Asia/Jakarta'));
+
+        $student = Student::factory()->create();
+
+        $passed = Schedule::factory()->bathroom()->create([
+            'day' => 'Senin',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC SENIN SUDAH LEWAT',
+        ]);
+        $passed->students()->attach($student->id);
+
+        $today = Schedule::factory()->bathroom()->create([
+            'day' => 'Rabu',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC RABU HARI INI',
+        ]);
+        $today->students()->attach($student->id);
+
+        $this->actingAs($student->user)
+            ->get(route('student.schedule.index'))
+            ->assertOk()
+            ->assertDontSee('WC SENIN SUDAH LEWAT')
+            ->assertSee('WC RABU HARI INI')
+            ->assertSee('Minggu ke-1')
+            ->assertDontSee('Minggu ke-2');
+    }
+
     public function test_student_can_view_profile(): void
     {
         $student = Student::factory()->create(['bio' => 'Bio lama']);

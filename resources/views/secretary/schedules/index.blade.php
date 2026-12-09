@@ -158,7 +158,10 @@
                 'BATHROOM' => ['title' => 'Piket WC'],
             ] as $type => $section)
                 @php
-                    $sectionSchedules = $schedules->flatten()->filter(fn ($schedule) => $schedule->type === $type)->values();
+                    $sectionSchedules = $schedules->flatten()
+                        ->filter(fn ($schedule) => $schedule->type === $type
+                            && ! \App\Support\PicketDay::isPassedInFocusWeek($schedule->day))
+                        ->values();
                 @endphp
 
                 <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
@@ -180,7 +183,7 @@
                             @foreach (\App\Models\Schedule::PICKET_DAYS as $day)
                                 @php
                                     $daySchedules = $sectionSchedules->where('day', $day)->values();
-                                    $date = \App\Support\PicketDay::nextDateForDay($day);
+                                    $date = \App\Support\PicketDay::dateForDay($day);
                                 @endphp
 
                                 @if ($daySchedules->isNotEmpty())

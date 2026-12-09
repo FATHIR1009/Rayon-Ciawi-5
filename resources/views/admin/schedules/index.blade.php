@@ -9,8 +9,10 @@
         @foreach (\App\Models\Schedule::DAYS as $day)
             @if ($schedules->has($day))
                 @php
-                    $date = \App\Support\PicketDay::nextDateForDay($day);
+                    $date = \App\Support\PicketDay::dateForDay($day);
+                    $isPassed = $date !== null && $date->lt(\App\Support\PicketDay::today());
                 @endphp
+                @continue($isPassed)
 
                 <div class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
                     @include('layouts.partials.schedule-day-header', [

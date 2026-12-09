@@ -35,6 +35,31 @@ class ScheduleManagementTest extends TestCase
             ->assertSee('Pel');
     }
 
+    public function test_admin_schedule_page_hides_days_that_have_already_passed_this_week(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-09 09:00', 'Asia/Jakarta'));
+
+        Schedule::factory()->bathroom()->create([
+            'day' => 'Senin',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC SENIN SUDAH LEWAT',
+        ]);
+
+        Schedule::factory()->bathroom()->create([
+            'day' => 'Rabu',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC RABU HARI INI',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.schedules.index'))
+            ->assertOk()
+            ->assertDontSee('WC SENIN SUDAH LEWAT')
+            ->assertSee('WC RABU HARI INI')
+            ->assertSee('Minggu ke-1')
+            ->assertDontSee('Minggu ke-2');
+    }
+
     public function test_admin_cannot_mutate_schedules(): void
     {
         $schedule = Schedule::factory()->rayon()->create(['day' => 'Senin']);

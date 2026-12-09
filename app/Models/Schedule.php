@@ -107,7 +107,8 @@ class Schedule extends Model
     }
 
     /**
-     * Group schedules by day and attach the nearest date for each weekday.
+     * Group schedules by day, attach the date within the focused picket week,
+     * and drop weekdays that have already passed.
      *
      * @param  Collection<int, Schedule>  $schedules
      * @return Collection<int, array{day: string, date: ?CarbonImmutable, schedules: Collection<int, Schedule>}>
@@ -118,11 +119,12 @@ class Schedule extends Model
             ->groupBy('day')
             ->map(fn (Collection $daySchedules, string $day) => [
                 'day' => $day,
-                'date' => PicketDay::nextDateForDay($day),
+                'date' => PicketDay::dateForDay($day),
                 'schedules' => $daySchedules
                     ->sortBy(fn (Schedule $schedule) => $schedule->isRayon() ? 0 : 1)
                     ->values(),
             ])
+            ->filter(fn (array $group) => $group['date'] === null || ! $group['date']->lt(PicketDay::today()))
             ->sortBy(fn (array $group) => $group['date']?->timestamp ?? PHP_INT_MAX)
             ->values();
     }

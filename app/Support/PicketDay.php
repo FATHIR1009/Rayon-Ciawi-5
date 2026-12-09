@@ -109,6 +109,38 @@ class PicketDay
     }
 
     /**
+     * The Monday that starts the picket week currently in focus.
+     */
+    public static function focusWeekStart(): CarbonImmutable
+    {
+        return self::focusDate()->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
+    }
+
+    /**
+     * Resolve the date of a picket day within the focused Monday-Friday week.
+     */
+    public static function dateForDay(string $day): ?CarbonImmutable
+    {
+        $index = array_search($day, Schedule::PICKET_DAYS, true);
+
+        if ($index === false) {
+            return null;
+        }
+
+        return self::focusWeekStart()->addDays($index);
+    }
+
+    /**
+     * Determine whether a picket day in the focused week has already passed.
+     */
+    public static function isPassedInFocusWeek(string $day): bool
+    {
+        $date = self::dateForDay($day);
+
+        return $date !== null && $date->lt(self::today());
+    }
+
+    /**
      * The most relevant picket date: today when it is a school day, otherwise
      * the next picket day (Monday after a weekend).
      */

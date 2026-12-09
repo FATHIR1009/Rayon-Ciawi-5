@@ -197,6 +197,8 @@ class ScheduleTest extends TestCase
 
     public function test_schedule_page_shows_rotation_table_and_separate_rayon_wc_sections(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 09:00', 'Asia/Jakarta'));
+
         Schedule::factory()->rayon()->create(['day' => 'Senin']);
         Schedule::factory()->bathroom()->create([
             'day' => 'Senin',
@@ -215,5 +217,30 @@ class ScheduleTest extends TestCase
             ->assertSee('Nama')
             ->assertSee('Tugas')
             ->assertDontSee('Acak Urutan Tugas Rotasi');
+    }
+
+    public function test_schedule_page_hides_days_that_have_already_passed_this_week(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-09 09:00', 'Asia/Jakarta'));
+
+        Schedule::factory()->bathroom()->create([
+            'day' => 'Senin',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC SENIN SUDAH LEWAT',
+        ]);
+
+        Schedule::factory()->bathroom()->create([
+            'day' => 'Rabu',
+            'task_type' => 'Piket WC',
+            'location_detail' => 'WC RABU HARI INI',
+        ]);
+
+        $this->actingAs($this->secretary())
+            ->get(route('secretary.schedules.index'))
+            ->assertOk()
+            ->assertDontSee('WC SENIN SUDAH LEWAT')
+            ->assertSee('WC RABU HARI INI')
+            ->assertSee('Minggu ke-1')
+            ->assertDontSee('Minggu ke-2');
     }
 }

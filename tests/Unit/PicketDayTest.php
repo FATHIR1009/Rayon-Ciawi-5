@@ -41,6 +41,47 @@ class PicketDayTest extends TestCase
         $this->assertNull(PicketDay::nextDateForDay('Bulanan', '2026-12-05'));
     }
 
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function focusWeekDateProvider(): array
+    {
+        return [
+            'monday stays in the same week on wednesday' => ['2026-12-09 09:00', 'Senin', '2026-12-07'],
+            'today on wednesday' => ['2026-12-09 09:00', 'Rabu', '2026-12-09'],
+            'friday on wednesday' => ['2026-12-09 09:00', 'Jumat', '2026-12-11'],
+            'monday from saturday' => ['2026-12-05 09:00', 'Senin', '2026-12-07'],
+        ];
+    }
+
+    #[DataProvider('focusWeekDateProvider')]
+    public function test_it_resolves_a_day_date_within_the_focused_week(string $now, string $day, string $expected): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse($now, PicketDay::TIMEZONE));
+
+        $this->assertSame($expected, PicketDay::dateForDay($day)?->toDateString());
+    }
+
+    public function test_it_marks_only_past_days_in_the_focused_week(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-09 09:00', PicketDay::TIMEZONE));
+
+        $this->assertTrue(PicketDay::isPassedInFocusWeek('Senin'));
+        $this->assertTrue(PicketDay::isPassedInFocusWeek('Selasa'));
+        $this->assertFalse(PicketDay::isPassedInFocusWeek('Rabu'));
+        $this->assertFalse(PicketDay::isPassedInFocusWeek('Kamis'));
+        $this->assertFalse(PicketDay::isPassedInFocusWeek('Jumat'));
+        $this->assertFalse(PicketDay::isPassedInFocusWeek('Bulanan'));
+    }
+
+    public function test_no_day_has_passed_during_the_weekend(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-05 09:00', PicketDay::TIMEZONE));
+
+        $this->assertFalse(PicketDay::isPassedInFocusWeek('Senin'));
+        $this->assertSame('2026-12-07', PicketDay::dateForDay('Senin')?->toDateString());
+    }
+
     public function test_it_formats_an_indonesian_date_label(): void
     {
         $this->assertSame('Senin, 7 Desember 2026', PicketDay::label('2026-12-07'));

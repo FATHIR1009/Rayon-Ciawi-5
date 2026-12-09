@@ -27,7 +27,7 @@ class HomeController extends Controller
             ->sortBy(fn (Schedule $schedule) => array_search($schedule->day, Schedule::DAYS, true))
             ->groupBy('day')
             ->map(function ($schedules, string $day) {
-                $date = PicketDay::nextDateForDay($day);
+                $date = PicketDay::dateForDay($day);
 
                 return [
                     'day' => $day,
