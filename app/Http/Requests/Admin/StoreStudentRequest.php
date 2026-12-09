@@ -5,18 +5,22 @@ namespace App\Http\Requests\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Menangani validasi penambahan data siswa baru oleh admin.
+ */
 class StoreStudentRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Menentukan apakah pengguna berhak mengirim request ini.
      */
     public function authorize(): bool
     {
+        // Hanya admin yang boleh menambah data siswa.
         return $this->user()?->isAdmin() ?? false;
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Mendapatkan aturan validasi untuk penambahan siswa.
      *
      * @return array<string, mixed>
      */
@@ -27,6 +31,7 @@ class StoreStudentRequest extends FormRequest
                 'required',
                 'string',
                 'max:20',
+                // NIS harus unik di tabel siswa sekaligus tidak bentrok dengan username akun.
                 Rule::unique('students', 'nis'),
                 Rule::unique('users', 'username'),
             ],
@@ -37,7 +42,7 @@ class StoreStudentRequest extends FormRequest
     }
 
     /**
-     * Get custom messages for validator errors.
+     * Mendapatkan pesan kustom untuk error validasi.
      *
      * @return array<string, string>
      */

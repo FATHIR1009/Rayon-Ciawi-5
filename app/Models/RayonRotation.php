@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Model konfigurasi rotasi tugas rayon beserta matriksnya.
+ */
 class RayonRotation extends Model
 {
     protected $fillable = [
@@ -11,6 +14,11 @@ class RayonRotation extends Model
         'matrix',
     ];
 
+    /**
+     * Menentukan cast atribut model.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [

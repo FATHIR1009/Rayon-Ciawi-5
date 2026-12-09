@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Model item galeri kegiatan sekolah.
+ */
 class GalleryItem extends Model
 {
     /** @use HasFactory<GalleryItemFactory> */
@@ -20,7 +23,7 @@ class GalleryItem extends Model
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Menentukan cast atribut model.
      *
      * @return array<string, string>
      */
@@ -32,7 +35,7 @@ class GalleryItem extends Model
     }
 
     /**
-     * Build the public URL for the stored gallery image.
+     * Membangun URL publik untuk gambar galeri yang tersimpan.
      */
     public function imageUrl(): string
     {

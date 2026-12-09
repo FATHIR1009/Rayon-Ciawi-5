@@ -10,16 +10,21 @@ use App\Support\PicketDay;
 use App\Support\PicketWeek;
 use Illuminate\View\View;
 
+/**
+ * Menyajikan halaman beranda publik dengan data rayon, jadwal piket, struktur pengurus, dan galeri.
+ */
 class HomeController extends Controller
 {
     /**
-     * Show the public portal with the real rayon data.
+     * Menampilkan portal publik beranda berisi jadwal piket fokus hari ini, daftar kamar mandi, pengurus, dan galeri kegiatan.
      */
     public function index(): View
     {
+        // Tentukan tanggal dan hari fokus yang dipakai untuk menandai jadwal piket.
         $focusDate = PicketDay::focusDate();
         $focusDay = PicketDay::focusDay();
 
+        // Muat jadwal rayon beserta siswanya (eager loading), lalu urutkan per hari dan kelompokkan.
         $rayonDays = Schedule::query()
             ->rayon()
             ->with(['students' => fn ($query) => $query->orderBy('name')])
@@ -46,6 +51,7 @@ class HomeController extends Controller
             })
             ->values();
 
+        // Muat jadwal piket kamar mandi beserta siswanya lalu kelompokkan per lokasi.
         $bathroomRooms = Schedule::query()
             ->bathroom()
             ->with(['students' => fn ($query) => $query->orderBy('name')])
@@ -66,6 +72,7 @@ class HomeController extends Controller
 
         $rayonFocus = $rayonDays->firstWhere('day', $focusDay);
 
+        // Ambil siswa yang bertugas di kamar mandi pada hari fokus saja.
         $bathroomFocus = $bathroomRooms
             ->map(function (array $room) use ($focusDay) {
                 $day = $room['days']->firstWhere('day', $focusDay);
@@ -78,6 +85,7 @@ class HomeController extends Controller
             ->filter(fn (array $room) => $room['students']->isNotEmpty())
             ->values();
 
+        // Susunan prioritas jabatan untuk mengurutkan struktur pengurus di halaman publik.
         $positionOrder = array_flip([
             'Ketua Rayon',
             'Wakil Ketua',
@@ -92,12 +100,14 @@ class HomeController extends Controller
             'Peer Counselor',
         ]);
 
+        // Muat seluruh posisi beserta anggotanya (eager loading) lalu urutkan sesuai prioritas jabatan.
         $positions = Position::query()
             ->with(['students' => fn ($query) => $query->orderBy('name')])
             ->get()
             ->sortBy(fn (Position $position) => $positionOrder[$position->name] ?? 999)
             ->values();
 
+        // Ambil galeri kegiatan terbaru berdasarkan tanggal kegiatan.
         $galleryItems = GalleryItem::query()
             ->orderByDesc('activity_date')
             ->orderByDesc('id')

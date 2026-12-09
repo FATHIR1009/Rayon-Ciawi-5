@@ -15,13 +15,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Mengelola laporan piket rayon duta kebersihan, mulai dari form
+ * pengisian kehadiran hingga riwayat laporan.
+ */
 class PicketReportController extends Controller
 {
     /**
-     * Display the rayon picket report form and its history.
+     * Menampilkan formulir laporan piket rayon beserta riwayatnya.
      */
     public function index(Request $request): View
     {
+        // Tentukan tanggal laporan dari query string, atau pakai tanggal default.
         $date = PicketDay::parse($request->query('date')) ?? PicketDay::defaultDate();
         $dayName = $date ? PicketDay::nameFor($date) : null;
 
@@ -29,6 +34,7 @@ class PicketReportController extends Controller
         $attendances = collect();
 
         if ($date && $dayName) {
+            // Ambil jadwal piket rayon pada hari tersebut beserta siswa yang diurutkan namanya.
             $schedules = Schedule::query()
                 ->rayon()
                 ->where('day', $dayName)
@@ -36,6 +42,7 @@ class PicketReportController extends Controller
                 ->orderBy('id')
                 ->get();
 
+            // Ambil kehadiran pada tanggal tersebut, lalu indeks per jadwal dan siswa.
             $attendances = PicketAttendance::query()
                 ->with(['schedule', 'student', 'reportedBy.student'])
                 ->whereDate('report_date', $date->toDateString())
@@ -43,6 +50,7 @@ class PicketReportController extends Controller
                 ->keyBy(fn (PicketAttendance $attendance) => $attendance->schedule_id.'-'.$attendance->student_id);
         }
 
+        // Rekap empat belas tanggal laporan terakhir beserta jumlah hadirnya.
         $history = PicketAttendance::query()
             ->selectRaw('report_date, COUNT(*) as total, SUM(CASE WHEN is_present = 1 THEN 1 ELSE 0 END) as present')
             ->groupBy('report_date')
@@ -58,8 +66,8 @@ class PicketReportController extends Controller
             ? PicketReportMessage::make($date, $attendances->values(), $reporterName)
             : null;
 
-        // "mode=view" shows a saved report without opening the editor, but a
-        // date without any report always starts in editing mode so it can be filled.
+        // "mode=view" menampilkan laporan tersimpan tanpa membuka editor, tetapi
+        // tanggal tanpa laporan selalu mulai dalam mode edit agar bisa diisi.
         $editing = $canEdit && ! ($request->query('mode') === 'view' && $hasReport);
 
         return view('duta.reports.index', [
@@ -77,7 +85,7 @@ class PicketReportController extends Controller
     }
 
     /**
-     * Store or update the attendance report for a rayon picket day.
+     * Menyimpan atau memperbarui laporan kehadiran piket rayon pada suatu hari.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -91,6 +99,7 @@ class PicketReportController extends Controller
 
         $date = CarbonImmutable::parse($data['report_date'], PicketDay::TIMEZONE)->startOfDay();
 
+        // Laporan hanya boleh diisi untuk hari ini atau kemarin pada hari kerja.
         if (! PicketDay::canEdit($date)) {
             throw ValidationException::withMessages([
                 'report_date' => 'Laporan hanya dapat diisi untuk hari ini atau kemarin, pada hari Senin sampai Jumat.',
@@ -99,6 +108,7 @@ class PicketReportController extends Controller
 
         $dayName = PicketDay::nameFor($date);
 
+        // Ambil jadwal rayon pada hari laporan beserta siswanya.
         $schedules = Schedule::query()
             ->rayon()
             ->where('day', $dayName)
@@ -112,6 +122,7 @@ class PicketReportController extends Controller
 
         DB::transaction(function () use ($schedules, $submitted, $date, &$total, &$present) {
             foreach ($schedules as $schedule) {
+                // Ubah id siswa yang dicentang menjadi koleksi integer.
                 $checkedIds = collect($submitted->get($schedule->id, []))
                     ->keys()
                     ->map(fn ($id) => (int) $id);
@@ -119,6 +130,7 @@ class PicketReportController extends Controller
                 foreach ($schedule->students as $student) {
                     $isPresent = $checkedIds->contains($student->id);
 
+                    // Simpan atau perbarui status kehadiran tiap siswa pada tanggal ini.
                     PicketAttendance::updateOrCreate(
                         [
                             'schedule_id' => $schedule->id,

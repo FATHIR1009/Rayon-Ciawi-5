@@ -15,10 +15,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Mengelola data siswa beserta akun loginnya, termasuk pencarian, filter, dan pengarsipan.
+ */
 class StudentController extends Controller
 {
     /**
-     * Display the student list with search and filters.
+     * Menampilkan daftar siswa beserta pencarian, filter kelas/posisi, dan statistik.
      */
     public function index(Request $request): View
     {
@@ -26,8 +29,10 @@ class StudentController extends Controller
         $class = trim((string) $request->query('class'));
         $positionId = $request->integer('position');
 
+        // Muat relasi posisi sekaligus agar tidak query berulang (eager loading).
         $students = Student::query()
             ->with('position')
+            // Pencarian hanya dijalankan jika kata kunci tidak kosong.
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -40,6 +45,7 @@ class StudentController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Ambil daftar kelas unik untuk pilihan filter.
         $classes = Student::query()
             ->select('class')
             ->distinct()
@@ -65,7 +71,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Show the form for creating a student.
+     * Menampilkan formulir untuk menambah siswa.
      */
     public function create(): View
     {
@@ -73,12 +79,13 @@ class StudentController extends Controller
     }
 
     /**
-     * Store a new student together with its login account.
+     * Menyimpan data siswa baru sekaligus membuat akun loginnya.
      */
     public function store(StoreStudentRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
+        // Buat akun dan data siswa dalam satu transaction agar keduanya konsisten.
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'username' => $data['nis'],
@@ -102,7 +109,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Show the form for editing a student.
+     * Menampilkan formulir untuk mengubah data siswa.
      */
     public function edit(Student $student): View
     {
@@ -112,7 +119,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Update the student record.
+     * Memperbarui data siswa.
      */
     public function update(UpdateStudentRequest $request, Student $student): RedirectResponse
     {
@@ -130,10 +137,11 @@ class StudentController extends Controller
     }
 
     /**
-     * Soft delete the student and revoke its login account.
+     * Mengarsipkan siswa (soft delete) sekaligus menonaktifkan akun loginnya.
      */
     public function destroy(Student $student): RedirectResponse
     {
+        // Hapus siswa dan akun loginnya dalam satu transaction.
         DB::transaction(function () use ($student) {
             $user = $student->user;
 

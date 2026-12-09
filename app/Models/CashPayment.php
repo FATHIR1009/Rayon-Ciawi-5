@@ -7,12 +7,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Model pembayaran kas mingguan siswa.
+ */
 class CashPayment extends Model
 {
     use HasFactory;
 
+    /**
+     * Status pembayaran kas yang sudah lunas.
+     */
     public const STATUS_PAID = 'PAID';
 
+    /**
+     * Status pembayaran kas yang belum lunas.
+     */
     public const STATUS_UNPAID = 'UNPAID';
 
     protected $fillable = [
@@ -29,6 +38,9 @@ class CashPayment extends Model
         'status' => self::STATUS_UNPAID,
     ];
 
+    /**
+     * Mengisi tahun ajaran otomatis saat pembayaran baru dibuat.
+     */
     protected static function booted(): void
     {
         static::creating(function (CashPayment $payment) {
@@ -36,6 +48,11 @@ class CashPayment extends Model
         });
     }
 
+    /**
+     * Menentukan cast atribut model.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -44,11 +61,17 @@ class CashPayment extends Model
         ];
     }
 
+    /**
+     * Relasi ke siswa pemilik pembayaran kas.
+     */
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
     }
 
+    /**
+     * Relasi ke user yang mencatat pembayaran.
+     */
     public function recordedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

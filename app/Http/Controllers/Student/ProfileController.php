@@ -9,13 +9,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
+/**
+ * Mengelola profil siswa yang sedang login, termasuk bio, foto profil,
+ * dan penggantian password.
+ */
 class ProfileController extends Controller
 {
     /**
-     * Show the student's profile form.
+     * Menampilkan formulir profil siswa.
      */
     public function edit(Request $request): View
     {
+        // Ambil profil siswa beserta jabatannya untuk akun yang sedang login.
         $student = $request->user()->student()->with('position')->firstOrFail();
 
         return view('student.profile.edit', [
@@ -24,7 +29,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update the student's profile and, optionally, their password.
+     * Memperbarui profil siswa dan, jika diisi, password akunnya.
      */
     public function update(Request $request): RedirectResponse
     {
@@ -46,6 +51,7 @@ class ProfileController extends Controller
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
         ]);
 
+        // Simpan foto baru sekaligus hapus foto lama bila sudah ada.
         if ($request->hasFile('avatar')) {
             if ($student->avatar) {
                 Storage::disk('public')->delete($student->avatar);
@@ -61,7 +67,7 @@ class ProfileController extends Controller
             ]);
 
             if (! empty($data['password'])) {
-                // The User model casts "password" with "hashed", so store the raw value.
+                // Cast "hashed" pada model User, jadi simpan nilai password apa adanya.
                 $request->user()->update([
                     'password' => $data['password'],
                 ]);

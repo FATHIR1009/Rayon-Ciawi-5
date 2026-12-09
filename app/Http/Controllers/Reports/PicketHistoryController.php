@@ -9,19 +9,25 @@ use App\Support\PicketReportMessage;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Menampilkan riwayat laporan piket rayon dalam mode baca saja.
+ */
 class PicketHistoryController extends Controller
 {
     /**
-     * Display read-only rayon picket reports.
+     * Menampilkan laporan piket rayon untuk tanggal tertentu beserta riwayat tanggal sebelumnya.
      */
     public function index(Request $request): View
     {
+        // Ambil tanggal laporan terbaru sebagai cadangan bila parameter tanggal kosong.
         $latestDate = PicketAttendance::query()->max('report_date');
 
+        // Pakai tanggal dari query string, lalu fallback ke tanggal terbaru atau tanggal default.
         $date = PicketDay::parse($request->query('date'))
             ?? PicketDay::parse($latestDate)
             ?? PicketDay::defaultDate();
 
+        // Muat catatan piket tanggal terpilih dengan eager loading relasi jadwal, siswa, dan pelapor.
         $records = $date
             ? PicketAttendance::query()
                 ->with(['schedule.students', 'student.position', 'reportedBy.student'])
@@ -32,6 +38,7 @@ class PicketHistoryController extends Controller
                 ->groupBy('schedule_id')
             : collect();
 
+        // Ringkas 30 tanggal terakhir berisi total catatan dan jumlah yang hadir.
         $history = PicketAttendance::query()
             ->selectRaw('report_date, COUNT(*) as total, SUM(CASE WHEN is_present = 1 THEN 1 ELSE 0 END) as present')
             ->groupBy('report_date')

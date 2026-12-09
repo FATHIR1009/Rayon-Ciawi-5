@@ -6,10 +6,13 @@ use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * Menyediakan pendaftaran dan konfigurasi layanan dasar aplikasi.
+ */
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Mendaftarkan layanan aplikasi.
      */
     public function register(): void
     {
@@ -17,10 +20,11 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Menjalankan proses bootstrap layanan aplikasi.
      */
     public function boot(): void
     {
+        // Arahkan pengguna yang sudah login ke dashboard sesuai role-nya.
         RedirectIfAuthenticated::redirectUsing(
             fn (Request $request) => $request->user()->dashboardUrl()
         );

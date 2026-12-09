@@ -4,22 +4,26 @@ namespace App\Support;
 
 use Carbon\CarbonInterface;
 
+/**
+ * Helper untuk menentukan tahun ajaran sekolah yang berjalan.
+ */
 final class AcademicYear
 {
     /**
-     * Resolve the academic year label for a given date (July - June).
+     * Menentukan label tahun ajaran untuk tanggal tertentu (Juli - Juni).
      */
     public static function forDate(?CarbonInterface $date = null): string
     {
         $date ??= now();
 
+        // Tahun ajaran dimulai bulan Juli, jadi Januari-Juni masih masuk tahun sebelumnya.
         $start = $date->month >= 7 ? $date->year : $date->year - 1;
 
         return $start.'/'.($start + 1);
     }
 
     /**
-     * Resolve the current academic year label.
+     * Menentukan label tahun ajaran yang sedang berjalan.
      */
     public static function current(): string
     {
@@ -27,7 +31,7 @@ final class AcademicYear
     }
 
     /**
-     * List of academic year options, newest first.
+     * Daftar pilihan tahun ajaran, dimulai dari yang terbaru.
      *
      * @return array<int, string>
      */
@@ -35,6 +39,7 @@ final class AcademicYear
     {
         $start = (int) substr(self::current(), 0, 4);
 
+        // Susun tahun ajaran mundur sebanyak jumlah yang diminta.
         $options = [];
         for ($offset = 0; $offset < $back; $offset++) {
             $year = $start - $offset;

@@ -10,19 +10,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Mengelola struktur organisasi rayon, termasuk penetapan bendahara dan sekretaris oleh admin.
+ */
 class PositionController extends Controller
 {
     /**
-     * Display the organization structure with the admin-managed positions.
+     * Menampilkan struktur pengurus beserta daftar posisi dan anggotanya.
      */
     public function index(): View
     {
+        // Muat posisi beserta anggotanya (eager loading) sekaligus jumlah anggotanya.
         $positions = Position::query()
             ->with(['students' => fn ($query) => $query->orderBy('name')])
             ->withCount('students')
             ->orderBy('name')
             ->get();
 
+        // Cari posisi bendahara dan sekretaris untuk pilihan cepat di form.
         $bendahara = $positions->first(fn (Position $position) => $position->isBendahara());
         $sekretaris = $positions->first(fn (Position $position) => $position->isSekretaris());
 
@@ -37,7 +42,7 @@ class PositionController extends Controller
     }
 
     /**
-     * Assign up to two students as treasurer (admin-only control).
+     * Menetapkan maksimal dua siswa sebagai bendahara (khusus admin).
      */
     public function updateBendahara(Request $request): RedirectResponse
     {
@@ -45,7 +50,7 @@ class PositionController extends Controller
     }
 
     /**
-     * Assign up to two students as secretary (admin-only control).
+     * Menetapkan maksimal dua siswa sebagai sekretaris (khusus admin).
      */
     public function updateSekretaris(Request $request): RedirectResponse
     {
@@ -53,7 +58,7 @@ class PositionController extends Controller
     }
 
     /**
-     * Move the selected students into the given admin-managed position and sync their roles.
+     * Memindahkan siswa terpilih ke posisi yang dikelola admin lalu menyinkronkan role akunnya.
      */
     private function assignStudentsToPosition(
         Request $request,
@@ -62,6 +67,7 @@ class PositionController extends Controller
         string $keyword,
         string $label
     ): RedirectResponse {
+        // Validasi daftar siswa terpilih dengan batas maksimal dua orang.
         $data = $request->validate([
             $field => ['nullable', 'array', 'max:2'],
             $field.'.*' => ['integer', 'exists:students,id'],
@@ -70,11 +76,13 @@ class PositionController extends Controller
             $field.'.*.exists' => 'Siswa yang dipilih tidak valid.',
         ]);
 
+        // Bersihkan id siswa dari duplikat dan pastikan bertipe integer.
         $selectedIds = collect($data[$field] ?? [])
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values();
 
+        // Jalankan seluruh perubahan posisi dan role dalam satu transaction.
         DB::transaction(function () use ($selectedIds, $positionName, $keyword) {
             $position = Position::query()
                 ->whereRaw('LOWER(name) LIKE ?', ['%'.$keyword.'%'])
@@ -90,6 +98,7 @@ class PositionController extends Controller
 
             $removedIds = $currentIds->diff($selectedIds);
 
+            // Kembalikan siswa yang dikeluarkan ke posisi Anggota dan perbarui role-nya.
             if ($removedIds->isNotEmpty()) {
                 Student::query()
                     ->whereIn('id', $removedIds)
@@ -104,6 +113,7 @@ class PositionController extends Controller
                     ]));
             }
 
+            // Pindahkan siswa terpilih ke posisi ini dan sesuaikan role akun loginnya.
             if ($selectedIds->isNotEmpty()) {
                 Student::query()
                     ->whereIn('id', $selectedIds)

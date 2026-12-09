@@ -9,10 +9,13 @@ use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
+/**
+ * Helper untuk menyusun filter dan query rekap keuangan siswa.
+ */
 final class FinanceRecap
 {
     /**
-     * Normalize the recap filters from the request.
+     * Menormalkan filter rekap dari request.
      *
      * @return array{from: string, to: string, class: string, type: string, q: string}
      */
@@ -26,6 +29,7 @@ final class FinanceRecap
 
         $type = (string) $request->query('type', FinanceReportExport::TYPE_ALL);
 
+        // Abaikan tipe yang tidak dikenal dan kembalikan ke pilihan "semua".
         if (! in_array($type, $types, true)) {
             $type = FinanceReportExport::TYPE_ALL;
         }
@@ -44,7 +48,7 @@ final class FinanceRecap
     }
 
     /**
-     * Build the per-student recap query with cash and infaq totals.
+     * Membangun query rekap per siswa beserta total kas dan infaq.
      *
      * @param  array{from: string, to: string, class: string, type: string, q: string}  $filters
      */
@@ -60,6 +64,7 @@ final class FinanceRecap
             ->when($filters['q'] !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($filters) {
                 $term = '%'.$filters['q'].'%';
 
+                // Cari berdasarkan nama siswa atau NIS.
                 $query->where('name', 'like', $term)
                     ->orWhere('nis', 'like', $term);
             }))

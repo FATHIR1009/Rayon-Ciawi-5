@@ -8,16 +8,21 @@ use App\Models\Schedule;
 use App\Support\PicketDay;
 use Illuminate\View\View;
 
+/**
+ * Menampilkan ringkasan dasbor duta kebersihan.
+ */
 class DashboardController extends Controller
 {
     /**
-     * Show the cleanliness ambassador dashboard summary.
+     * Menampilkan ringkasan dasbor duta kebersihan: jadwal piket rayon hari ini,
+     * daftar kehadiran hari ini, dan riwayat laporan terakhir.
      */
     public function index(): View
     {
         $today = PicketDay::today();
         $todayName = PicketDay::nameFor($today);
 
+        // Ambil jadwal piket rayon yang berjalan pada hari ini.
         $schedules = $todayName
             ? Schedule::query()
                 ->rayon()
@@ -27,10 +32,12 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        // Ambil seluruh kehadiran yang dilaporkan pada hari ini.
         $attendances = PicketAttendance::query()
             ->whereDate('report_date', $today->toDateString())
             ->get();
 
+        // Rekap lima tanggal laporan terakhir beserta jumlah hadirnya.
         $history = PicketAttendance::query()
             ->selectRaw('report_date, COUNT(*) as total, SUM(CASE WHEN is_present = 1 THEN 1 ELSE 0 END) as present')
             ->groupBy('report_date')

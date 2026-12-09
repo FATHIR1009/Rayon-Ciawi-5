@@ -13,10 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
+/**
+ * Menyediakan laporan keuangan kas dan infaq dalam mode baca saja beserta ekspor PDF.
+ */
 class FinanceController extends Controller
 {
     /**
-     * Display a read-only overview of cash and infaq payments.
+     * Menampilkan ringkasan pembayaran kas dan infaq dengan filter tanggal serta kelas.
      */
     public function index(Request $request): View
     {
@@ -26,6 +29,7 @@ class FinanceController extends Controller
         $to = $filters['to'];
         $class = $filters['class'];
 
+        // Ambil pembayaran kas pada rentang tanggal dengan filter kelas opsional.
         $cashPayments = CashPayment::query()
             ->with(['student', 'recordedBy'])
             ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
@@ -36,6 +40,7 @@ class FinanceController extends Controller
             ->paginate(10, ['*'], 'kas_page')
             ->withQueryString();
 
+        // Ambil pembayaran infaq dengan filter tanggal dan kelas yang sama.
         $infaqPayments = InfaqPayment::query()
             ->with(['student', 'recordedBy'])
             ->whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)
@@ -46,6 +51,7 @@ class FinanceController extends Controller
             ->paginate(10, ['*'], 'infaq_page')
             ->withQueryString();
 
+        // Rekap per siswa memakai filter yang sama, masing-masing dipisah per halaman (pagination).
         $recap = FinanceRecap::students($filters)
             ->paginate(10, ['*'], 'rekap_page')
             ->withQueryString();
@@ -58,6 +64,7 @@ class FinanceController extends Controller
             'filters' => $filters,
             'showCash' => $filters['type'] !== 'infaq',
             'showInfaq' => $filters['type'] !== 'kas',
+            // Hitung total kas lunas, kas belum lunas, dan infaq terverifikasi untuk filter aktif.
             'totals' => [
                 'cash_paid' => (float) CashPayment::query()
                     ->where('status', CashPayment::STATUS_PAID)
@@ -87,7 +94,7 @@ class FinanceController extends Controller
     }
 
     /**
-     * Export the per-student finance recap as a PDF file.
+     * Mengekspor rekap keuangan per siswa sebagai berkas PDF.
      */
     public function exportPdf(Request $request): Response
     {

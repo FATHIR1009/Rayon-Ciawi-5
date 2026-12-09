@@ -9,16 +9,21 @@ use App\Models\Student;
 use App\Support\PicketDay;
 use Illuminate\View\View;
 
+/**
+ * Menyajikan ringkasan data organisasi dan jadwal piket untuk dashboard sekretaris.
+ */
 class DashboardController extends Controller
 {
     /**
-     * Show the secretary dashboard summary.
+     * Menampilkan statistik siswa, jabatan, dan jadwal piket hari ini.
      */
     public function index(): View
     {
+        // Tentukan nama hari piket untuk hari ini.
         $today = PicketDay::today();
         $todayName = PicketDay::nameFor($today);
 
+        // Ambil jadwal rayon hari ini beserta siswa yang bertugas, jika hari ini termasuk hari piket.
         $todaySchedules = $todayName
             ? Schedule::query()
                 ->rayon()
@@ -28,6 +33,7 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
+        // Kumpulkan statistik ringkas untuk ditampilkan pada dashboard.
         return view('secretary.dashboard', [
             'stats' => [
                 'students' => Student::count(),

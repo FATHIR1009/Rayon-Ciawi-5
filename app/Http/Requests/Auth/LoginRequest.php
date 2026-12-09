@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Menangani validasi dan pembatasan percobaan pada form login staf maupun siswa.
+ */
 class LoginRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Menentukan apakah pengguna berhak mengirim request ini.
      */
     public function authorize(): bool
     {
@@ -19,12 +22,13 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Mendapatkan aturan validasi yang berlaku untuk request login.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        // Login siswa hanya memakai NIS, sedangkan staf memakai username.
         if ($this->isStudentLogin()) {
             return [
                 'nis' => ['required', 'string', 'max:20'],
@@ -39,7 +43,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get custom messages for validator errors.
+     * Mendapatkan pesan kustom untuk error validasi.
      *
      * @return array<string, string>
      */
@@ -55,15 +59,19 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Determine whether the request is a student (NIS only) login.
+     * Menentukan apakah request merupakan login siswa yang hanya memakai NIS.
      */
     public function isStudentLogin(): bool
     {
         return $this->input('mode', 'staff') === 'student';
     }
 
+    /**
+     * Menormalkan input sebelum proses validasi dijalankan.
+     */
     protected function prepareForValidation(): void
     {
+        // Rapikan spasi pada input login dan NIS serta pastikan mode selalu terisi.
         $this->merge([
             'mode' => $this->isStudentLogin() ? 'student' : 'staff',
             'login' => Str::of((string) $this->input('login'))->trim()->toString(),
@@ -72,7 +80,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Identifier used for rate limiting.
+     * Identifier yang dipakai untuk pembatasan laju percobaan login.
      */
     public function identifier(): string
     {
@@ -82,7 +90,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Throttle key for the login attempt.
+     * Kunci throttle untuk percobaan login.
      */
     public function throttleKey(): string
     {
@@ -92,7 +100,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Login mode label used inside the throttle key.
+     * Label mode login yang dipakai di dalam kunci throttle.
      */
     public function mode(): string
     {
@@ -100,7 +108,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Error field that should receive the validation message.
+     * Field error yang menerima pesan validasi.
      */
     public function errorField(): string
     {
@@ -108,16 +116,18 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Block the request when there are too many failed attempts.
+     * Memblokir request jika percobaan gagal sudah terlalu banyak.
      *
      * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {
+        // Biarkan request lolos jika jumlah percobaan masih dalam batas aman.
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
 
+        // Ambil sisa waktu tunggu untuk ditampilkan pada pesan error.
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
@@ -126,7 +136,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Record a failed login attempt.
+     * Mencatat percobaan login yang gagal.
      */
     public function hitRateLimiter(): void
     {
@@ -134,7 +144,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Clear failed attempts after a successful login.
+     * Menghapus catatan percobaan gagal setelah login berhasil.
      */
     public function clearRateLimiter(): void
     {

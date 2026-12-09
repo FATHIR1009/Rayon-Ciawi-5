@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * Model akun pengguna beserta peran dan navigasi dashboard sesuai role.
+ */
 #[Fillable(['username', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -18,18 +21,33 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /**
+     * Role admin sekolah.
+     */
     public const ROLE_ADMIN = 'ADMIN';
 
+    /**
+     * Role bendahara.
+     */
     public const ROLE_TREASURER = 'TREASURER';
 
+    /**
+     * Role siswa biasa.
+     */
     public const ROLE_STUDENT = 'STUDENT';
 
+    /**
+     * Role sekretaris.
+     */
     public const ROLE_SECRETARY = 'SECRETARY';
 
+    /**
+     * Role duta kebersihan.
+     */
     public const ROLE_DUTA_KEBERSIHAN = 'DUTA_KEBERSIHAN';
 
     /**
-     * Initial password for a student account: the student's own NIS.
+     * Password awal akun siswa: NIS milik siswa itu sendiri.
      */
     public static function initialPasswordFor(string $nis): string
     {
@@ -37,7 +55,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Roles that are attached to a student profile and sign in using a NIS.
+     * Role yang terhubung ke profil siswa dan masuk menggunakan NIS.
      *
      * @var array<int, string>
      */
@@ -49,7 +67,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Menentukan cast atribut model.
      *
      * @return array<string, string>
      */
@@ -60,48 +78,72 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Relasi ke profil siswa milik akun ini.
+     */
     public function student(): HasOne
     {
         return $this->hasOne(Student::class);
     }
 
+    /**
+     * Relasi ke pembayaran kas yang dicatat oleh user ini.
+     */
     public function recordedCashPayments(): HasMany
     {
         return $this->hasMany(CashPayment::class, 'recorded_by');
     }
 
+    /**
+     * Relasi ke pembayaran infaq yang dicatat oleh user ini.
+     */
     public function recordedInfaqPayments(): HasMany
     {
         return $this->hasMany(InfaqPayment::class, 'recorded_by');
     }
 
+    /**
+     * Menentukan apakah akun ini admin.
+     */
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    /**
+     * Menentukan apakah akun ini bendahara.
+     */
     public function isTreasurer(): bool
     {
         return $this->role === self::ROLE_TREASURER;
     }
 
+    /**
+     * Menentukan apakah akun ini siswa biasa.
+     */
     public function isStudent(): bool
     {
         return $this->role === self::ROLE_STUDENT;
     }
 
+    /**
+     * Menentukan apakah akun ini sekretaris.
+     */
     public function isSecretary(): bool
     {
         return $this->role === self::ROLE_SECRETARY;
     }
 
+    /**
+     * Menentukan apakah akun ini duta kebersihan.
+     */
     public function isDutaKebersihan(): bool
     {
         return $this->role === self::ROLE_DUTA_KEBERSIHAN;
     }
 
     /**
-     * Determine whether the account signs in through the student (NIS) tab.
+     * Menentukan apakah akun masuk melalui tab siswa (NIS).
      */
     public function isStudentAccount(): bool
     {
@@ -109,7 +151,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Dashboard URL that matches the user's role.
+     * URL dashboard yang sesuai dengan role pengguna.
      */
     public function dashboardUrl(): string
     {

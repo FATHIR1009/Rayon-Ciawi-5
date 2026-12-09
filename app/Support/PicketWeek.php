@@ -5,18 +5,24 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
+/**
+ * Helper untuk menghitung minggu rotasi dan tugas piket rayon.
+ */
 class PicketWeek
 {
     /**
-     * The four-week rayon task rotation starts on this Monday, matching the
-     * "JADWAL TANGGAL PIKET WC" table in the imported workbook.
+     * Rotasi tugas rayon empat minggu dimulai pada Senin ini, mengikuti tabel
+     * "JADWAL TANGGAL PIKET WC" pada workbook yang diimpor.
      */
     public const ANCHOR = '2026-08-17';
 
+    /**
+     * Jumlah minggu dalam satu siklus rotasi tugas rayon.
+     */
     public const WEEKS = 4;
 
     /**
-     * Rayon tasks for each position and week (1-4), matching the workbook.
+     * Tugas rayon untuk tiap posisi dan minggu (1-4), mengikuti workbook.
      *
      * @var array<int, array<int, string>>
      */
@@ -31,7 +37,7 @@ class PicketWeek
     ];
 
     /**
-     * Resolve the rotating week number (1-4) for a date.
+     * Menentukan nomor minggu rotasi (1-4) untuk sebuah tanggal.
      */
     public static function weekNumber(CarbonInterface|string $date): int
     {
@@ -41,6 +47,7 @@ class PicketWeek
 
         $anchor = CarbonImmutable::parse(self::ANCHOR, PicketDay::TIMEZONE)->startOfDay();
 
+        // Hitung jumlah minggu sejak tanggal acuan, lalu bungkus ke dalam siklus 4 minggu.
         $days = (int) $anchor->diffInDays($date->startOfDay(), false);
         $weeks = intdiv($days, 7);
 
@@ -48,7 +55,7 @@ class PicketWeek
     }
 
     /**
-     * Resolve the current week number.
+     * Menentukan nomor minggu rotasi saat ini.
      */
     public static function currentWeek(): int
     {
@@ -56,7 +63,7 @@ class PicketWeek
     }
 
     /**
-     * Resolve the Monday that starts the picket week for a date.
+     * Menentukan hari Senin yang memulai minggu piket untuk sebuah tanggal.
      */
     public static function weekStart(CarbonInterface|string $date): CarbonImmutable
     {
@@ -68,17 +75,19 @@ class PicketWeek
     }
 
     /**
-     * Label the Monday-Friday picket week, for example "7–11 Desember 2026".
+     * Memberi label minggu piket Senin-Jumat, misalnya "7–11 Desember 2026".
      */
     public static function weekRangeLabel(CarbonInterface|string $date): string
     {
         $start = self::weekStart($date);
         $end = $start->addDays(4);
 
+        // Tanggal melewati pergantian tahun.
         if ($start->year !== $end->year) {
             return $start->locale('id')->translatedFormat('j F Y').' – '.$end->locale('id')->translatedFormat('j F Y');
         }
 
+        // Masih di bulan yang sama: cukup tampilkan satu nama bulan.
         if ($start->format('Y-m') === $end->format('Y-m')) {
             return $start->locale('id')->format('j').'–'.$end->locale('id')->translatedFormat('j F Y');
         }
@@ -87,7 +96,7 @@ class PicketWeek
     }
 
     /**
-     * Resolve the rayon task for a position on a date.
+     * Menentukan tugas rayon untuk sebuah posisi pada tanggal tertentu.
      */
     public static function taskFor(int $position, CarbonInterface|string $date): ?string
     {
@@ -95,13 +104,16 @@ class PicketWeek
     }
 
     /**
-     * Resolve the rayon task for a position in a specific week.
+     * Menentukan tugas rayon untuk sebuah posisi pada minggu tertentu.
      */
     public static function taskForWeek(int $position, int $week): ?string
     {
         return self::RAYON_TASKS[$position][$week - 1] ?? null;
     }
 
+    /**
+     * Mengembalikan matriks rotasi tugas rayon yang aktif.
+     */
     public static function activeMatrix(): array
     {
         return self::RAYON_TASKS;

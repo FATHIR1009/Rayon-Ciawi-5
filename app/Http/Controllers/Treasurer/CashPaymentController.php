@@ -12,24 +12,30 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Mengelola pencatatan dan riwayat pembayaran kas mingguan siswa di halaman bendahara.
+ */
 class CashPaymentController extends Controller
 {
     /**
-     * Display the weekly cash payment recorder and history.
+     * Menampilkan form pencatatan kas mingguan beserta riwayat pembayarannya.
      */
     public function index(Request $request): View
     {
         $academicYear = (string) $request->query('year', AcademicYear::current());
         $status = (string) $request->query('status', '');
 
+        // Cari nomor minggu terakhir yang sudah memiliki catatan pada tahun ajaran ini.
         $latestWeek = (int) CashPayment::query()
             ->where('academic_year', $academicYear)
             ->max('week_number');
 
+        // Gunakan minggu dari query string, atau minggu terakhir yang tersedia.
         $week = $request->has('week')
             ? (int) $request->query('week')
             : max($latestWeek, 1);
 
+        // Filter riwayat pembayaran berdasarkan tahun ajaran, minggu, dan status.
         $payments = CashPayment::query()
             ->with(['student', 'recordedBy'])
             ->where('academic_year', $academicYear)
@@ -40,6 +46,7 @@ class CashPaymentController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // Muat data siswa beserta pembayaran kasnya pada minggu terpilih.
         $students = Student::query()
             ->with(['position', 'cashPayments' => fn ($query) => $query
                 ->where('academic_year', $academicYear)
@@ -47,6 +54,7 @@ class CashPaymentController extends Controller
             ->orderBy('name')
             ->get()
             ->each(function (Student $student) {
+                // Simpan pembayaran minggu ini sebagai atribut sementara untuk ditampilkan di form.
                 $student->current_payment = $student->cashPayments->first();
             });
 
@@ -61,7 +69,7 @@ class CashPaymentController extends Controller
     }
 
     /**
-     * Store or update cash payments for the selected week.
+     * Menyimpan atau memperbarui pembayaran kas siswa untuk minggu yang dipilih.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -80,8 +88,10 @@ class CashPaymentController extends Controller
             'week_number.max' => 'Minggu maksimal 52.',
         ]);
 
+        // Simpan pembayaran seluruh siswa terpilih dalam satu transaksi database.
         DB::transaction(function () use ($data) {
             foreach ($data['student_ids'] as $studentId) {
+                // Perbarui catatan yang sudah ada atau buat baru berdasarkan siswa, tahun ajaran, dan minggu.
                 CashPayment::updateOrCreate(
                     [
                         'student_id' => $studentId,
@@ -109,7 +119,7 @@ class CashPaymentController extends Controller
     }
 
     /**
-     * Remove a cash payment record.
+     * Menghapus catatan pembayaran kas.
      */
     public function destroy(CashPayment $cashPayment): RedirectResponse
     {

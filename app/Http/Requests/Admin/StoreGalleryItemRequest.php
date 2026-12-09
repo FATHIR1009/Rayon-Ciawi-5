@@ -5,18 +5,22 @@ namespace App\Http\Requests\Admin;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Menangani validasi pengunggahan item galeri kegiatan baru oleh admin.
+ */
 class StoreGalleryItemRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Menentukan apakah pengguna berhak mengirim request ini.
      */
     public function authorize(): bool
     {
+        // Hanya admin yang boleh menambah item galeri.
         return $this->user()?->isAdmin() ?? false;
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Mendapatkan aturan validasi untuk item galeri baru.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -26,12 +30,13 @@ class StoreGalleryItemRequest extends FormRequest
             'title' => ['required', 'string', 'max:120'],
             'activity_date' => ['required', 'date'],
             'description' => ['required', 'string', 'max:1000'],
+            // Foto wajib diunggah dan dibatasi pada format gambar tertentu dengan ukuran maksimal 4 MB.
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
     /**
-     * Get custom messages for validator errors.
+     * Mendapatkan pesan kustom untuk error validasi.
      *
      * @return array<string, string>
      */

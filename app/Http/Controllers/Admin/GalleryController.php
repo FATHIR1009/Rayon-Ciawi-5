@@ -10,13 +10,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
+/**
+ * Mengelola data galeri foto kegiatan, mulai dari daftar, unggah, ubah, hingga hapus.
+ */
 class GalleryController extends Controller
 {
     /**
-     * Display the gallery items ordered from the newest activity.
+     * Menampilkan daftar foto kegiatan diurutkan dari kegiatan terbaru.
      */
     public function index(): View
     {
+        // Urutkan galeri berdasarkan tanggal kegiatan terbaru lalu bagi per halaman (pagination).
         $items = GalleryItem::query()
             ->orderByDesc('activity_date')
             ->orderByDesc('id')
@@ -28,7 +32,7 @@ class GalleryController extends Controller
     }
 
     /**
-     * Show the form for creating a new gallery item.
+     * Menampilkan formulir untuk menambah foto kegiatan.
      */
     public function create(): View
     {
@@ -36,12 +40,13 @@ class GalleryController extends Controller
     }
 
     /**
-     * Store a new gallery item together with its photo.
+     * Menyimpan foto kegiatan baru bersama file gambarnya.
      */
     public function store(StoreGalleryItemRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
+        // Simpan berkas gambar ke folder gallery pada disk public.
         GalleryItem::create([
             'title' => $data['title'],
             'activity_date' => $data['activity_date'],
@@ -55,7 +60,7 @@ class GalleryController extends Controller
     }
 
     /**
-     * Show the form for editing the given gallery item.
+     * Menampilkan formulir untuk mengubah foto kegiatan.
      */
     public function edit(GalleryItem $gallery): View
     {
@@ -65,12 +70,13 @@ class GalleryController extends Controller
     }
 
     /**
-     * Update the given gallery item, replacing the photo when a new one is uploaded.
+     * Memperbarui data foto kegiatan dan mengganti file gambar bila ada unggahan baru.
      */
     public function update(UpdateGalleryItemRequest $request, GalleryItem $gallery): RedirectResponse
     {
         $data = $request->validated();
 
+        // Hapus gambar lama dari penyimpanan lalu simpan gambar pengganti.
         if ($request->hasFile('image')) {
             Storage::disk('public')->delete($gallery->image_path);
 
@@ -90,10 +96,11 @@ class GalleryController extends Controller
     }
 
     /**
-     * Remove the given gallery item and its stored photo.
+     * Menghapus foto kegiatan beserta file gambarnya dari penyimpanan.
      */
     public function destroy(GalleryItem $gallery): RedirectResponse
     {
+        // Hapus file gambar dari penyimpanan sebelum menghapus datanya.
         Storage::disk('public')->delete($gallery->image_path);
 
         $gallery->delete();

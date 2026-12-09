@@ -8,13 +8,17 @@ use App\Models\InfaqPayment;
 use App\Models\Schedule;
 use Illuminate\View\View;
 
+/**
+ * Menyediakan ringkasan keuangan kas dan infaq untuk dashboard bendahara.
+ */
 class DashboardController extends Controller
 {
     /**
-     * Show the treasurer dashboard summary.
+     * Menampilkan statistik keuangan, pembayaran terbaru, dan grafik kas pada dashboard bendahara.
      */
     public function index(): View
     {
+        // Hitung total dan jumlah pembayaran kas serta infaq sebagai statistik dashboard.
         $stats = [
             'cash_paid' => (float) CashPayment::where('status', 'PAID')->sum('amount'),
             'cash_unpaid' => (float) CashPayment::where('status', 'UNPAID')->sum('amount'),
@@ -24,6 +28,7 @@ class DashboardController extends Controller
             'infaq_pending' => InfaqPayment::pending()->count(),
         ];
 
+        // Ambil lima pembayaran kas terbaru beserta data siswa dan pencatatnya.
         $recentPayments = CashPayment::query()
             ->with(['student', 'recordedBy'])
             ->latest('payment_date')
@@ -31,6 +36,7 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // Ambil data siswa milik pengguna beserta jabatannya, jika akun terhubung dengan siswa.
         $student = auth()->user()?->student()->with('position')->first();
         $schedules = $student ? $student->schedules()->get() : collect();
 
@@ -44,15 +50,17 @@ class DashboardController extends Controller
     }
 
     /**
-     * Build the last six months of cash payment totals for the dashboard chart.
+     * Menyusun total pembayaran kas enam bulan terakhir untuk grafik dashboard.
      *
      * @return array{labels: array<int, string>, paid: array<int, float>, unpaid: array<int, float>}
      */
     private function chartData(): array
     {
+        // Bangun rentang enam bulan terakhir, termasuk bulan berjalan.
         $months = collect(range(5, 0))
             ->map(fn (int $offset) => now()->startOfMonth()->subMonths($offset));
 
+        // Ambil pembayaran pada rentang tanggal tersebut untuk dihitung per bulan.
         $payments = CashPayment::query()
             ->whereDate('payment_date', '>=', $months->first()->startOfMonth()->toDateString())
             ->whereDate('payment_date', '<=', now()->endOfMonth()->toDateString())
@@ -61,6 +69,7 @@ class DashboardController extends Controller
         $paid = [];
         $unpaid = [];
 
+        // Hitung total lunas dan belum lunas untuk setiap bulan.
         foreach ($months as $month) {
             $key = $month->format('Y-m');
 

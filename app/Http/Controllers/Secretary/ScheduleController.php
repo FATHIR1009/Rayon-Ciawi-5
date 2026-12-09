@@ -14,15 +14,19 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Mengelola jadwal piket rayon, pengacakan jadwal, dan rotasi tugas piket.
+ */
 class ScheduleController extends Controller
 {
     /**
-     * Display rayon schedules grouped by day, plus the inline create/edit form.
+     * Menampilkan jadwal rayon per hari beserta form tambah/ubah jadwal.
      */
     public function index(Request $request): View
     {
         $editing = null;
 
+        // Muat jadwal rayon yang sedang diedit bila parameter edit dikirim.
         if ($request->integer('edit') > 0) {
             $editing = Schedule::query()
                 ->rayon()
@@ -30,6 +34,7 @@ class ScheduleController extends Controller
                 ->find($request->integer('edit'));
         }
 
+        // Urutkan jadwal sesuai urutan hari, lalu kelompokkan per hari.
         $schedules = Schedule::query()
             ->with('students')
             ->get()
@@ -41,6 +46,7 @@ class ScheduleController extends Controller
             ->orderBy('name')
             ->get();
 
+        // Petakan siswa ke jadwal rayonnya agar form dapat menandai pilihan yang sudah ada.
         $rayonAssignments = Schedule::query()
             ->rayon()
             ->with('students:id,name')
@@ -62,7 +68,7 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Store a new rayon schedule and attach the assigned students.
+     * Menyimpan jadwal rayon baru beserta siswa yang ditugaskan.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -83,10 +89,11 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Update an existing rayon schedule and its assigned students.
+     * Memperbarui jadwal rayon yang ada beserta siswa yang ditugaskan.
      */
     public function update(Request $request, Schedule $schedule): RedirectResponse
     {
+        // Jadwal piket WC tidak boleh diubah dari halaman ini.
         abort_unless($schedule->isRayon(), 403, 'Jadwal piket WC belum dapat diubah dari halaman ini.');
 
         $data = $this->validateSchedule($request, $schedule);
@@ -105,10 +112,11 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Delete a rayon schedule.
+     * Menghapus jadwal rayon.
      */
     public function destroy(Schedule $schedule): RedirectResponse
     {
+        // Jadwal piket WC tidak boleh dihapus dari halaman ini.
         abort_unless($schedule->isRayon(), 403, 'Jadwal piket WC belum dapat dihapus dari halaman ini.');
 
         $schedule->delete();
@@ -119,12 +127,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Sync students while keeping their existing rotation positions.
+     * Menyinkronkan siswa jadwal sambil mempertahankan posisi rotasi yang sudah ada.
      *
      * @param  array<int, int|string>  $studentIds
      */
     private function syncStudents(Schedule $schedule, array $studentIds): void
     {
+        // Ambil posisi rotasi yang sudah dimiliki siswa agar tidak berubah saat disinkronkan.
         $existingPositions = $schedule->students()
             ->pluck('schedule_students.position', 'students.id')
             ->all();
@@ -133,6 +142,7 @@ class ScheduleController extends Controller
         $nextPosition = 1;
         $pivot = [];
 
+        // Pertahankan posisi lama; siswa baru mendapat posisi berikutnya yang belum terpakai.
         foreach (array_values($studentIds) as $studentId) {
             $studentId = (int) $studentId;
             $position = $existingPositions[$studentId] ?? null;
@@ -150,11 +160,12 @@ class ScheduleController extends Controller
             $pivot[$studentId] = ['position' => $position];
         }
 
+        // Sinkronkan tabel pivot schedule_students dengan posisi terbaru.
         $schedule->students()->sync($pivot);
     }
 
     /**
-     * Validate the rayon schedule payload.
+     * Memvalidasi data jadwal rayon yang dikirim.
      *
      * @return array<string, mixed>
      */
@@ -177,6 +188,7 @@ class ScheduleController extends Controller
             ->unique()
             ->values();
 
+        // Pastikan siswa belum terdaftar pada jadwal rayon lain.
         if ($studentIds->isNotEmpty()) {
             $conflicts = Student::query()
                 ->whereIn('id', $studentIds)
@@ -199,13 +211,18 @@ class ScheduleController extends Controller
         return $data;
     }
 
+    /**
+     * Mengacak pembagian siswa ke jadwal rayon dan menampilkan pratinjaunya.
+     */
     public function randomize(Request $request): RedirectResponse
     {
+        // Ambil siswa kelas X dan XI yang memenuhi syarat jadwal rayon, lalu acak urutannya.
         $students = Student::query()->get()
             ->filter(fn (Student $student) => $this->rayonClass($student) !== null)
             ->shuffle()
             ->values();
 
+        // Pisahkan siswa kelas XI dan X untuk penempatan pada hari khusus.
         $xi = $students->filter(fn (Student $student) => $this->rayonClass($student) === 'XI')->values();
         $x = $students->filter(fn (Student $student) => $this->rayonClass($student) === 'X')->values();
 
@@ -221,6 +238,7 @@ class ScheduleController extends Controller
             'Jumat' => [],
         ];
 
+        // Bagi jumlah siswa merata ke lima hari piket, sisanya dibagikan ke hari awal.
         $base = intdiv($students->count(), 5);
         $extra = $students->count() % 5;
         $quotas = [];
@@ -264,6 +282,7 @@ class ScheduleController extends Controller
             }
         }
 
+        // Acak posisi tugas 1-7 untuk setiap siswa pada pratinjau.
         $positions = collect(range(1, 7))->shuffle()->values()->all();
         foreach ($preview as $day => $assigned) {
             foreach ($assigned as $index => $student) {
@@ -271,12 +290,16 @@ class ScheduleController extends Controller
             }
         }
 
+        // Simpan pratinjau ke session agar bisa diperiksa sebelum disimpan.
         $request->session()->flash('rayon_preview', $preview);
 
         return redirect()->route('secretary.schedules.index')
             ->with('status', 'Jadwal berhasil diacak. Periksa hasilnya, lalu ubah atau simpan.');
     }
 
+    /**
+     * Menyimpan susunan jadwal rayon hasil pengacakan.
+     */
     public function randomizeStore(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -293,12 +316,14 @@ class ScheduleController extends Controller
             }
         }
 
+        // Pastikan satu siswa hanya dipilih pada satu hari.
         if (count($studentIds) !== count(array_unique($studentIds))) {
             throw ValidationException::withMessages([
                 'assignments' => 'Satu siswa tidak boleh dipilih lebih dari satu hari.',
             ]);
         }
 
+        // Validasi setiap penugasan: keberadaan siswa, kesesuaian kelas, dan posisi.
         foreach (Schedule::PICKET_DAYS as $day) {
             foreach ($data['assignments'][$day] ?? [] as $studentId => $position) {
                 $student = Student::query()->find($studentId);
@@ -339,8 +364,10 @@ class ScheduleController extends Controller
             }
         }
 
+        // Hapus jadwal rayon lama sebelum menyimpan susunan baru.
         Schedule::query()->rayon()->get()->each(fn (Schedule $schedule) => $schedule->delete());
 
+        // Buat ulang jadwal rayon per hari beserta pivot siswa dan posisinya.
         foreach (Schedule::PICKET_DAYS as $day) {
             $assigned = $data['assignments'][$day] ?? [];
 
@@ -372,21 +399,27 @@ class ScheduleController extends Controller
             $schedule->students()->sync($pivot);
         }
 
+        // Bersihkan pratinjau dari session setelah jadwal disimpan.
         $request->session()->forget('rayon_preview');
 
         return redirect()->route('secretary.schedules.index')
             ->with('status', 'Jadwal piket rayon berhasil diperbarui.');
     }
 
+    /**
+     * Mengacak urutan tugas rotasi rayon dan menyimpannya untuk minggu ini.
+     */
     public function randomizeTasks(): RedirectResponse
     {
         $tasks = ['Pel', 'Nyapu', 'Kaca Luar', 'Kaca Dalam'];
         $matrix = [];
 
+        // Acak urutan tugas untuk setiap posisi rotasi.
         foreach (range(1, 7) as $position) {
             $matrix[$position] = collect($tasks)->shuffle()->values()->all();
         }
 
+        // Simpan matriks rotasi baru yang berlaku mulai awal minggu ini.
         RayonRotation::query()->create([
             'starts_at' => PicketDay::today()->startOfWeek(),
             'matrix' => $matrix,
@@ -396,10 +429,14 @@ class ScheduleController extends Controller
             ->with('status', 'Urutan tugas rotasi berhasil diacak dan mulai berlaku minggu ini.');
     }
 
+    /**
+     * Menentukan tingkat kelas (X atau XI) dari string kelas siswa.
+     */
     private function rayonClass(Student $student): ?string
     {
         $class = mb_strtoupper(trim($student->class));
 
+        // Cocokkan awalan kelas agar "XI" tidak terbaca sebagai kelas "X".
         if (preg_match('/^XI(?:\\s|$)/', $class) === 1) {
             return 'XI';
         }
@@ -412,6 +449,8 @@ class ScheduleController extends Controller
     }
 
     /**
+     * Menyusun data ringkas siswa untuk pratinjau jadwal.
+     *
      * @return array{id: int, name: string, class: string, position: int}
      */
     private function previewStudent(Student $student): array

@@ -4,18 +4,22 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Menangani validasi pembaruan data siswa oleh admin.
+ */
 class UpdateStudentRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Menentukan apakah pengguna berhak mengirim request ini.
      */
     public function authorize(): bool
     {
+        // Hanya admin yang boleh mengubah data siswa.
         return $this->user()?->isAdmin() ?? false;
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Mendapatkan aturan validasi untuk pembaruan siswa.
      *
      * @return array<string, mixed>
      */
@@ -29,7 +33,7 @@ class UpdateStudentRequest extends FormRequest
     }
 
     /**
-     * Get custom messages for validator errors.
+     * Mendapatkan pesan kustom untuk error validasi.
      *
      * @return array<string, string>
      */

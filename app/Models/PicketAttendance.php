@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Model absensi siswa pada sebuah jadwal piket.
+ */
 class PicketAttendance extends Model
 {
     use HasFactory;
@@ -19,7 +22,7 @@ class PicketAttendance extends Model
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Menentukan cast atribut model.
      *
      * @return array<string, string>
      */
@@ -30,16 +33,25 @@ class PicketAttendance extends Model
         ];
     }
 
+    /**
+     * Relasi ke jadwal piket yang diikuti.
+     */
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
     }
 
+    /**
+     * Relasi ke siswa yang diabsen.
+     */
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
     }
 
+    /**
+     * Relasi ke user yang melaporkan absensi.
+     */
     public function reportedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_by');

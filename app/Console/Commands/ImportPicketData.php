@@ -18,6 +18,9 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Command artisan untuk mengimpor siswa, jabatan, dan jadwal piket rayon/WC dari file Excel.
+ */
 #[Signature('picket:import
     {--wc= : Path file Excel piket WC}
     {--rayon= : Path file Excel piket rayon}
@@ -27,7 +30,7 @@ use Throwable;
 class ImportPicketData extends Command
 {
     /**
-     * Execute the console command.
+     * Menjalankan proses import data piket.
      */
     public function handle(): int
     {
@@ -35,6 +38,7 @@ class ImportPicketData extends Command
         $rayonPath = $this->option('rayon') ?: database_path('data/piket_rayon.xlsx');
         $structurePath = database_path('data/struktur-organisasi.php');
 
+        // Pastikan semua file sumber tersedia sebelum proses import dimulai.
         foreach ([$wcPath, $rayonPath, $structurePath] as $path) {
             if (! is_file($path)) {
                 $this->error("File tidak ditemukan: {$path}");
@@ -43,6 +47,7 @@ class ImportPicketData extends Command
             }
         }
 
+        // Minta konfirmasi sebelum menghapus data lama bila opsi --force tidak diberikan.
         if ($this->option('fresh') && ! $this->option('force')) {
             $confirmed = $this->confirm(
                 'Semua siswa non-admin, akun, jadwal, absensi, keuangan, dan jabatan akan dihapus. Lanjutkan?'
@@ -58,17 +63,20 @@ class ImportPicketData extends Command
         try {
             $wcRows = $this->readWcRows($wcPath);
             $rayonDays = $this->readRayonDays($rayonPath);
+            // Muat definisi struktur organisasi dari file konfigurasi PHP.
             $structure = require $structurePath;
 
             if (! is_array($structure) || $structure === []) {
                 throw new RuntimeException('Data struktur organisasi tidak valid.');
             }
 
+            // Jalankan seluruh proses import dalam satu transaksi agar bisa dibatalkan sekaligus jika gagal.
             $summary = DB::transaction(function () use ($wcRows, $rayonDays, $structure): array {
                 if ($this->option('fresh')) {
                     $this->wipeExistingData();
                 }
 
+                // Bersihkan jadwal lama supaya hasil import tidak menumpuk.
                 Schedule::query()->delete();
 
                 $positions = $this->importPositions($structure);
@@ -105,10 +113,11 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Remove the previous dummy data.
+     * Menghapus data dummy sebelumnya dari database.
      */
     private function wipeExistingData(): void
     {
+        // Hapus data turunan lebih dulu, lalu siswa, akun non-admin, dan jabatan.
         PicketAttendance::query()->delete();
         CashPayment::query()->delete();
         InfaqPayment::query()->delete();
@@ -119,7 +128,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Create or reuse the positions from the organization structure.
+     * Membuat atau memakai kembali jabatan dari struktur organisasi.
      *
      * @param  array<string, array<int, string>>  $structure
      * @return array<string, Position>
@@ -136,7 +145,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Create or update the students and their login accounts.
+     * Membuat atau memperbarui siswa beserta akun login-nya.
      *
      * @param  array<int, array{nis: string, name: string, class: string, room: string, day: string, group: string}>  $wcRows
      * @return array<string, Student>
@@ -148,6 +157,7 @@ class ImportPicketData extends Command
         foreach ($wcRows as $row) {
             $nis = $row['nis'];
 
+            // Tolak data jika satu NIS muncul dengan nama yang berbeda.
             if (isset($unique[$nis]) && $unique[$nis]['name'] !== $row['name']) {
                 throw new RuntimeException("NIS {$nis} muncul dengan nama berbeda di file WC.");
             }
@@ -169,6 +179,7 @@ class ImportPicketData extends Command
             $student = Student::withTrashed()->where('nis', $nis)->first();
 
             if ($student) {
+                // Pulihkan siswa yang sebelumnya dihapus agar datanya bisa dipakai kembali.
                 if ($student->trashed()) {
                     $student->restore();
                 }
@@ -197,7 +208,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Assign every student to the position and role from the structure.
+     * Menetapkan jabatan dan role setiap siswa sesuai struktur organisasi.
      *
      * @param  array<string, Student>  $students
      * @param  array<string, array<int, string>>  $structure
@@ -214,6 +225,7 @@ class ImportPicketData extends Command
             foreach ($names as $name) {
                 $student = $this->resolveStudent($name, $candidates, "struktur {$positionName}");
 
+                // Pastikan satu siswa tidak tercantum di lebih dari satu jabatan.
                 if (isset($assigned[$student->id])) {
                     throw new RuntimeException("Siswa {$student->name} tercantum lebih dari sekali di struktur organisasi.");
                 }
@@ -227,7 +239,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Create one bathroom schedule for every day and room.
+     * Membuat satu jadwal piket WC untuk setiap hari dan ruangan.
      *
      * @param  array<int, array{nis: string, name: string, class: string, room: string, day: string, group: string}>  $wcRows
      * @param  array<string, Student>  $students
@@ -236,6 +248,7 @@ class ImportPicketData extends Command
     {
         $groups = [];
 
+        // Kelompokkan siswa berdasarkan kombinasi hari dan ruangan WC.
         foreach ($wcRows as $row) {
             $key = $row['day'].'|'.$row['room'];
 
@@ -269,7 +282,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Create one rayon schedule per day and store the student positions.
+     * Membuat satu jadwal rayon per hari beserta urutan posisi siswa.
      *
      * @param  array<string, array<int, string>>  $rayonDays
      * @param  array<string, Student>  $students
@@ -293,6 +306,7 @@ class ImportPicketData extends Command
             foreach ($names as $index => $name) {
                 $student = $this->resolveStudent($name, $candidates, "jadwal rayon {$day}");
 
+                // Satu siswa tidak boleh mendapat jadwal rayon lebih dari sekali.
                 if (isset($usedStudentIds[$student->id])) {
                     throw new RuntimeException("Siswa {$student->name} mendapat lebih dari satu jadwal rayon.");
                 }
@@ -309,16 +323,18 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Read the student rows from the bathroom workbook.
+     * Membaca baris siswa dari workbook piket WC.
      *
      * @return array<int, array{nis: string, name: string, class: string, room: string, day: string, group: string}>
      */
     private function readWcRows(string $path): array
     {
         $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        // Baca baris pertama sebagai header lalu petakan nama kolom ke indeksnya.
         $header = array_map(fn ($cell) => trim((string) $cell), $rows[0] ?? []);
         $columns = array_flip($header);
 
+        // Pastikan semua kolom yang dibutuhkan tersedia di file.
         foreach (['NIS', 'Nama', 'Rombel', 'Nama WC', 'Hari', 'Tugas'] as $column) {
             if (! isset($columns[$column])) {
                 throw new RuntimeException("Kolom '{$column}' tidak ditemukan di file piket WC.");
@@ -337,6 +353,7 @@ class ImportPicketData extends Command
 
             $day = $cells[$columns['Hari']] ?? '';
 
+            // Hari harus termasuk salah satu hari piket yang dikenal aplikasi.
             if (! in_array($day, Schedule::PICKET_DAYS, true)) {
                 throw new RuntimeException("Hari '{$day}' untuk NIS {$nis} tidak valid.");
             }
@@ -359,7 +376,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Read the daily rayon assignments from the rayon workbook.
+     * Membaca pembagian petugas harian dari workbook piket rayon.
      *
      * @return array<string, array<int, string>>
      */
@@ -369,6 +386,7 @@ class ImportPicketData extends Command
         $headerRow = null;
         $dayColumns = [];
 
+        // Cari baris header yang memuat kolom "No." lalu petakan setiap hari ke kolomnya.
         foreach ($rows as $index => $row) {
             $cells = array_map(fn ($cell) => trim((string) $cell), $row);
 
@@ -399,6 +417,7 @@ class ImportPicketData extends Command
         foreach (array_slice($rows, $headerRow + 1) as $row) {
             $cells = array_map(fn ($cell) => trim((string) $cell), $row);
 
+            // Hentikan pembacaan saat mencapai baris rekap "total".
             if (Str::startsWith(Str::lower($cells[1] ?? ''), 'total')) {
                 break;
             }
@@ -426,7 +445,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Build normalized names for student matching.
+     * Membentuk daftar nama yang sudah dinormalkan untuk pencocokan siswa.
      *
      * @param  array<int, Student>  $students
      * @return array<int, array{student: Student, norm: string}>
@@ -440,7 +459,7 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Resolve a name from the workbook to exactly one student.
+     * Mencocokkan nama dari workbook ke tepat satu siswa.
      *
      * @param  array<int, array{student: Student, norm: string}>  $candidates
      */
@@ -452,6 +471,7 @@ class ImportPicketData extends Command
             throw new RuntimeException("Nama kosong pada {$context}.");
         }
 
+        // Coba pencocokan persis terlebih dahulu.
         $exact = array_values(array_filter(
             $candidates,
             fn (array $candidate) => $candidate['norm'] === $normalized,
@@ -461,6 +481,7 @@ class ImportPicketData extends Command
             return $exact[0]['student'];
         }
 
+        // Jika pencocokan persis gagal, coba berdasarkan awalan nama.
         $prefix = array_values(array_filter(
             $candidates,
             fn (array $candidate) => str_starts_with($candidate['norm'], $normalized)
@@ -471,6 +492,7 @@ class ImportPicketData extends Command
             return $prefix[0]['student'];
         }
 
+        // Sebagai upaya terakhir, cocokkan berdasarkan seluruh token nama.
         $tokens = explode(' ', $normalized);
 
         $tokenMatches = array_values(array_filter(
@@ -501,10 +523,11 @@ class ImportPicketData extends Command
     }
 
     /**
-     * Normalize a name for tolerant matching between the two workbooks.
+     * Menormalkan nama agar toleran terhadap perbedaan penulisan di kedua workbook.
      */
     private function normalizeName(string $name): string
     {
+        // Samakan huruf, buang karakter non-alfanumerik, dan seragamkan variasi nama "Muhammad".
         $name = Str::lower(trim($name));
         $name = (string) preg_replace('/[^a-z0-9 ]/', ' ', $name);
         $name = (string) preg_replace('/\b(muhammad|muhamad|mohammad|mohamad)\b/', 'm', $name);

@@ -11,23 +11,30 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Mengelola pencatatan, verifikasi, dan penghapusan pembayaran infaq siswa.
+ */
 class InfaqPaymentController extends Controller
 {
     /**
-     * Display the infaq recorder, verification queue, and history.
+     * Menampilkan form pencatatan infaq, antrean verifikasi, dan riwayat pembayaran.
      */
     public function index(Request $request): View
     {
+        // Gunakan bulan berjalan sebagai filter default.
         $month = (string) $request->query('month', now()->format('Y-m'));
 
+        // Pisahkan filter bulan menjadi tahun dan nomor bulan.
         [$year, $monthNumber] = array_pad(explode('-', $month), 2, null);
 
         $status = (string) $request->query('status', '');
 
+        // Abaikan nilai status yang tidak dikenal agar filter kembali menampilkan semua status.
         if (! in_array($status, [InfaqPayment::STATUS_PENDING, InfaqPayment::STATUS_VERIFIED], true)) {
             $status = '';
         }
 
+        // Terapkan filter tahun dan bulan pada query pembayaran.
         $period = function (Builder $query) use ($year, $monthNumber): void {
             if ($year && $monthNumber) {
                 $query->whereYear('payment_date', (int) $year)
@@ -35,6 +42,7 @@ class InfaqPaymentController extends Controller
             }
         };
 
+        // Muat riwayat infaq sesuai periode dan status yang dipilih.
         $payments = InfaqPayment::query()
             ->with(['student', 'recordedBy', 'verifiedBy'])
             ->tap($period)
@@ -44,6 +52,7 @@ class InfaqPaymentController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // Hitung total infaq terverifikasi dan jumlah yang masih menunggu verifikasi.
         $totals = [
             'berbagi' => (float) InfaqPayment::query()
                 ->verified()
@@ -69,7 +78,7 @@ class InfaqPaymentController extends Controller
     }
 
     /**
-     * Store a new infaq payment on behalf of a student.
+     * Mencatat pembayaran infaq baru atas nama siswa.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -89,6 +98,7 @@ class InfaqPaymentController extends Controller
             'amount_masjid.min' => 'Nominal infaq tidak boleh negatif.',
         ]);
 
+        // Cegah pencatatan ganda untuk siswa dan tanggal pembayaran yang sama.
         if (InfaqPayment::query()
             ->where('student_id', $data['student_id'])
             ->whereDate('payment_date', $data['payment_date'])
@@ -98,15 +108,18 @@ class InfaqPaymentController extends Controller
             ]);
         }
 
+        // Normalkan nominal opsional yang tidak diisi menjadi nol.
         $berbagi = (float) ($data['amount_berbagi'] ?? 0);
         $masjid = (float) ($data['amount_masjid'] ?? 0);
 
+        // Minimal salah satu nominal infaq harus lebih dari nol.
         if ($berbagi <= 0 && $masjid <= 0) {
             throw ValidationException::withMessages([
                 'amount_berbagi' => 'Isi minimal salah satu nominal infaq.',
             ]);
         }
 
+        // Catat infaq langsung sebagai terverifikasi karena diinput oleh bendahara.
         InfaqPayment::create([
             'student_id' => $data['student_id'],
             'recorded_by' => auth()->id(),
@@ -124,10 +137,11 @@ class InfaqPaymentController extends Controller
     }
 
     /**
-     * Verify a pending infaq report with a single click.
+     * Memverifikasi laporan infaq yang masih menunggu dengan satu klik.
      */
     public function verify(Request $request, InfaqPayment $infaqPayment): RedirectResponse
     {
+        // Hanya catat verifikasi bila status pembayaran masih menunggu.
         if ($infaqPayment->isPending()) {
             $infaqPayment->update([
                 'status' => InfaqPayment::STATUS_VERIFIED,
@@ -142,7 +156,7 @@ class InfaqPaymentController extends Controller
     }
 
     /**
-     * Remove an infaq payment record.
+     * Menghapus catatan pembayaran infaq.
      */
     public function destroy(InfaqPayment $infaqPayment): RedirectResponse
     {
