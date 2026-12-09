@@ -157,7 +157,11 @@ class ScheduleController extends Controller
 
             $position = (int) $position;
             $usedPositions[] = $position;
-            $pivot[$studentId] = ['position' => $position];
+            $pivot[$studentId] = [
+                'position' => $position,
+                // Penanda unik agar satu siswa hanya boleh punya satu jadwal rayon.
+                'rayon_student_id' => $studentId,
+            ];
         }
 
         // Sinkronkan tabel pivot schedule_students dengan posisi terbaru.
@@ -175,11 +179,12 @@ class ScheduleController extends Controller
             'day' => ['required', 'string', Rule::in(Schedule::PICKET_DAYS)],
             'task_type' => ['required', 'string', 'max:50'],
             'location_detail' => ['nullable', 'string', 'max:100'],
-            'student_ids' => ['nullable', 'array'],
+            'student_ids' => ['nullable', 'array', 'max:7'],
             'student_ids.*' => ['integer', 'exists:students,id'],
         ], [
             'day.in' => 'Hari piket hanya Senin sampai Jumat.',
             'task_type.required' => 'Jenis tugas wajib diisi.',
+            'student_ids.max' => 'Maksimal 7 siswa per jadwal piket rayon.',
             'student_ids.*.exists' => 'Siswa yang dipilih tidak valid.',
         ]);
 
@@ -228,6 +233,13 @@ class ScheduleController extends Controller
 
         if ($xi->isEmpty() || $x->isEmpty()) {
             return back()->with('randomize_error', 'Data siswa kelas X atau XI belum lengkap untuk membuat jadwal.');
+        }
+
+        // Lima hari piket hanya menampung maksimal 7 siswa per hari.
+        $capacity = count(Schedule::PICKET_DAYS) * 7;
+
+        if ($students->count() > $capacity) {
+            return back()->with('randomize_error', "Jumlah siswa melebihi kapasitas {$capacity} siswa (maksimal 7 per hari).");
         }
 
         $preview = [
@@ -304,8 +316,10 @@ class ScheduleController extends Controller
     {
         $data = $request->validate([
             'assignments' => ['required', 'array'],
+            'assignments.*' => ['array'],
         ], [
             'assignments.required' => 'Belum ada jadwal yang bisa disimpan.',
+            'assignments.*.array' => 'Format jadwal tidak valid.',
         ]);
 
         $studentIds = [];
@@ -323,9 +337,17 @@ class ScheduleController extends Controller
             ]);
         }
 
-        // Validasi setiap penugasan: keberadaan siswa, kesesuaian kelas, dan posisi.
+        // Validasi setiap penugasan: jumlah per hari, keberadaan siswa, kesesuaian kelas, dan posisi.
         foreach (Schedule::PICKET_DAYS as $day) {
-            foreach ($data['assignments'][$day] ?? [] as $studentId => $position) {
+            $dayAssignments = $data['assignments'][$day] ?? [];
+
+            if (count($dayAssignments) > 7) {
+                throw ValidationException::withMessages([
+                    'assignments' => "Jadwal {$day} maksimal 7 siswa.",
+                ]);
+            }
+
+            foreach ($dayAssignments as $studentId => $position) {
                 $student = Student::query()->find($studentId);
 
                 if (! $student) {
@@ -393,7 +415,11 @@ class ScheduleController extends Controller
                     ]);
                 }
 
-                $pivot[$studentId] = ['position' => $position];
+                $pivot[$studentId] = [
+                    'position' => $position,
+                    // Penanda unik agar satu siswa hanya boleh punya satu jadwal rayon.
+                    'rayon_student_id' => $studentId,
+                ];
             }
 
             $schedule->students()->sync($pivot);

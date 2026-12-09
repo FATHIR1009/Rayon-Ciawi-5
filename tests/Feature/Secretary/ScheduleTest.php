@@ -6,6 +6,7 @@ use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -80,6 +81,79 @@ class ScheduleTest extends TestCase
 
         $response->assertSessionHasErrors('student_ids');
         $this->assertSame(1, Schedule::where('type', Schedule::TYPE_RAYON)->count());
+    }
+
+    public function test_rayon_schedule_rejects_more_than_seven_students(): void
+    {
+        $students = Student::factory()->count(8)->create();
+
+        $response = $this->actingAs($this->secretary())
+            ->from(route('secretary.schedules.index'))
+            ->post(route('secretary.schedules.store'), [
+                'day' => 'Senin',
+                'task_type' => 'Piket Rayon',
+                'student_ids' => $students->pluck('id')->all(),
+            ]);
+
+        $response->assertSessionHasErrors('student_ids');
+        $this->assertSame(0, Schedule::where('type', Schedule::TYPE_RAYON)->count());
+    }
+
+    public function test_rayon_schedule_allows_seven_students(): void
+    {
+        $students = Student::factory()->count(7)->create();
+
+        $this->actingAs($this->secretary())->post(route('secretary.schedules.store'), [
+            'day' => 'Senin',
+            'task_type' => 'Piket Rayon',
+            'student_ids' => $students->pluck('id')->all(),
+        ])->assertRedirect(route('secretary.schedules.index'));
+
+        $schedule = Schedule::where('type', Schedule::TYPE_RAYON)->where('day', 'Senin')->first();
+
+        $this->assertNotNull($schedule);
+        $this->assertSame(7, $schedule->students()->count());
+    }
+
+    public function test_randomize_save_rejects_more_than_seven_students_in_a_day(): void
+    {
+        $students = Student::factory()->count(8)->create(['class' => 'X PPLG 1']);
+
+        $assignments = ['Senin' => []];
+
+        foreach ($students as $index => $student) {
+            $assignments['Senin'][$student->id] = ($index % 7) + 1;
+        }
+
+        $this->actingAs($this->secretary())
+            ->post(route('secretary.schedules.randomize.save'), ['assignments' => $assignments])
+            ->assertSessionHasErrors('assignments');
+
+        $this->assertSame(0, Schedule::where('type', Schedule::TYPE_RAYON)->count());
+    }
+
+    public function test_randomize_rejects_when_students_exceed_capacity(): void
+    {
+        Student::factory()->count(18)->create(['class' => 'X PPLG 1']);
+        Student::factory()->count(18)->create(['class' => 'XI PPLG 1']);
+
+        $this->actingAs($this->secretary())
+            ->post(route('secretary.schedules.randomize'))
+            ->assertRedirect()
+            ->assertSessionHas('randomize_error');
+    }
+
+    public function test_rayon_once_a_week_is_locked_at_database_level(): void
+    {
+        $student = Student::factory()->create();
+        $first = Schedule::factory()->rayon()->create(['day' => 'Senin']);
+        $second = Schedule::factory()->rayon()->create(['day' => 'Selasa']);
+
+        $first->students()->attach($student->id, ['rayon_student_id' => $student->id]);
+
+        $this->expectException(QueryException::class);
+
+        $second->students()->attach($student->id, ['rayon_student_id' => $student->id]);
     }
 
     public function test_student_may_have_rayon_and_bathroom_schedule(): void

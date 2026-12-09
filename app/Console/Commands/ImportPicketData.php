@@ -312,7 +312,11 @@ class ImportPicketData extends Command
                 }
 
                 $usedStudentIds[$student->id] = true;
-                $pivot[$student->id] = ['position' => $index + 1];
+                $pivot[$student->id] = [
+                    'position' => $index + 1,
+                    // Penanda unik agar aturan sekali seminggu untuk rayon ikut terkunci di database.
+                    'rayon_student_id' => $student->id,
+                ];
             }
 
             $schedule->students()->sync($pivot);

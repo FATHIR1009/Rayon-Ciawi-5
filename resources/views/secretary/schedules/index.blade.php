@@ -64,6 +64,7 @@
                         <li>• Kamis: siswa kelas X</li>
                         <li>• Hari lain: campuran X dan XI</li>
                         <li>• Siswa kelas XII tidak termasuk</li>
+                        <li>• Maksimal 7 siswa per jadwal</li>
                     </ul>
                 </div>
             </div>
