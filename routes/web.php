@@ -19,6 +19,7 @@ use App\Http\Controllers\Student\FinanceController as StudentFinanceController;
 use App\Http\Controllers\Student\InfaqController as StudentInfaqController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\Student\ScheduleController as StudentScheduleController;
+use App\Http\Controllers\Treasurer\CashExpenseController;
 use App\Http\Controllers\Treasurer\CashPaymentController;
 use App\Http\Controllers\Treasurer\DashboardController as TreasurerDashboardController;
 use App\Http\Controllers\Treasurer\InfaqPaymentController;
@@ -67,6 +68,9 @@ Route::middleware(['auth', 'role:TREASURER'])
         Route::get('/cash-payments', [CashPaymentController::class, 'index'])->name('cash.index');
         Route::post('/cash-payments', [CashPaymentController::class, 'store'])->name('cash.store');
         Route::delete('/cash-payments/{cashPayment}', [CashPaymentController::class, 'destroy'])->name('cash.destroy');
+
+        Route::post('/cash-expenses', [CashExpenseController::class, 'store'])->name('cash-expenses.store');
+        Route::delete('/cash-expenses/{cashExpense}', [CashExpenseController::class, 'destroy'])->name('cash-expenses.destroy');
 
         Route::get('/infaq-payments', [InfaqPaymentController::class, 'index'])->name('infaq.index');
         Route::post('/infaq-payments', [InfaqPaymentController::class, 'store'])->name('infaq.store');

@@ -32,6 +32,50 @@
         ])
     </div>
 
+    {{-- Rekap pemasukan kas lunas dan pengeluaran kas per bulan pada tahun ajaran terpilih. --}}
+    <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-6 py-4">
+            <div>
+                <h2 class="text-[14px] font-bold text-[#1E2B49]">Rekap Pemasukan &amp; Pengeluaran</h2>
+                <p class="mt-0.5 text-[11px] text-[#6B7C96]">Kas lunas dan pengeluaran per bulan pada tahun ajaran {{ $academicYear }}.</p>
+            </div>
+            <span class="rounded-lg bg-[#F1F4F8] px-3 py-1.5 text-[11px] font-bold text-[#1E2B49]">
+                Saldo: Rp {{ number_format($monthlyRecap['balance'], 0, ',', '.') }}
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[620px] text-left text-[12px]">
+                <thead>
+                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
+                        <th class="px-6 py-3 font-bold">Bulan</th>
+                        <th class="px-6 py-3 font-bold">Pemasukan</th>
+                        <th class="px-6 py-3 font-bold">Pengeluaran</th>
+                        <th class="px-6 py-3 font-bold">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($monthlyRecap['months'] as $month)
+                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
+                            <td class="px-6 py-3 font-semibold">{{ $month['label'] }}</td>
+                            <td class="px-6 py-3 text-[#10B981]">Rp {{ number_format($month['income'], 0, ',', '.') }}</td>
+                            <td class="px-6 py-3 text-[#EF4444]">Rp {{ number_format($month['expense'], 0, ',', '.') }}</td>
+                            <td class="px-6 py-3 font-semibold">Rp {{ number_format($month['balance'], 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="border-t-2 border-[#E2E8F0] bg-[#F1F4F8]/60 text-[#1E2B49]">
+                        <td class="px-6 py-3 font-bold">Total</td>
+                        <td class="px-6 py-3 font-bold text-[#10B981]">Rp {{ number_format($monthlyRecap['income'], 0, ',', '.') }}</td>
+                        <td class="px-6 py-3 font-bold text-[#EF4444]">Rp {{ number_format($monthlyRecap['expense'], 0, ',', '.') }}</td>
+                        <td class="px-6 py-3 font-bold">Rp {{ number_format($monthlyRecap['balance'], 0, ',', '.') }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
     <div class="mt-6 rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-6 py-4">
             <div>
@@ -128,6 +172,98 @@
                 </button>
             </div>
         </form>
+    </div>
+
+    {{-- Form pencatatan pengeluaran kas dan riwayatnya pada tahun ajaran terpilih. --}}
+    <div class="mt-6 rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div class="border-b border-[#E2E8F0] px-6 py-4">
+            <h2 class="text-[14px] font-bold text-[#1E2B49]">Pengeluaran Kas</h2>
+            <p class="mt-0.5 text-[11px] text-[#6B7C96]">Catat pengeluaran kas, misalnya pembelian alat kebersihan.</p>
+        </div>
+
+        <form method="POST" action="{{ route('treasurer.cash-expenses.store') }}" class="grid grid-cols-1 items-end gap-4 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4">
+            @csrf
+
+            <div>
+                <label for="title" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Keterangan</label>
+                <input type="text" id="title" name="title" required maxlength="255"
+                       value="{{ old('title') }}" placeholder="Contoh: Beli sapu"
+                       class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                @error('title')
+                    <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="expense_date" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Tanggal</label>
+                <input type="date" id="expense_date" name="expense_date" required
+                       value="{{ old('expense_date', now()->toDateString()) }}"
+                       class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                @error('expense_date')
+                    <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="expense_amount" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Nominal (Rp)</label>
+                <input type="number" id="expense_amount" name="amount" min="1" step="500" required
+                       value="{{ old('amount', 5000) }}"
+                       class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+                @error('amount')
+                    <p class="mt-1.5 text-[11px] font-semibold text-[#EF4444]">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <button type="submit" class="h-[42px] w-full rounded-lg bg-[#E8863A] px-5 text-[12px] font-bold text-white transition hover:bg-[#d9772e]">
+                    Simpan Pengeluaran
+                </button>
+            </div>
+        </form>
+
+        <div class="overflow-x-auto border-t border-[#E2E8F0]">
+            <table class="w-full min-w-[720px] text-left text-[12px]">
+                <thead>
+                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
+                        <th class="px-6 py-3 font-bold">Tanggal</th>
+                        <th class="px-6 py-3 font-bold">Keterangan</th>
+                        <th class="px-6 py-3 font-bold">Nominal</th>
+                        <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
+                        <th class="px-6 py-3 text-right font-bold">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($expenses as $expense)
+                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
+                            <td class="px-6 py-3">{{ $expense->expense_date?->format('d/m/Y') }}</td>
+                            <td class="px-6 py-3 font-semibold">{{ $expense->title }}</td>
+                            <td class="px-6 py-3 font-semibold text-[#EF4444]">Rp {{ number_format((float) $expense->amount, 0, ',', '.') }}</td>
+                            <td class="px-6 py-3 text-[#6B7C96]">{{ $expense->recordedBy?->username ?? '-' }}</td>
+                            <td class="px-6 py-3">
+                                <form method="POST" action="{{ route('treasurer.cash-expenses.destroy', $expense) }}" class="flex justify-end"
+                                      data-confirm-form
+                                      data-confirm-title="Hapus pengeluaran kas?"
+                                      data-confirm-message="Pengeluaran &quot;{{ $expense->title }}&quot; akan dihapus permanen."
+                                      data-confirm-label="Ya, Hapus"
+                                      data-confirm-tone="red">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr class="border-t border-[#E2E8F0]">
+                            <td colspan="5" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada pengeluaran kas pada tahun ajaran ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($expenses->hasPages())
+            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $expenses->links() }}</div>
+        @endif
     </div>
 
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">

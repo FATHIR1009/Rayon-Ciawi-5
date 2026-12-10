@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Treasurer;
 
 use App\Http\Controllers\Controller;
+use App\Models\CashExpense;
 use App\Models\CashPayment;
 use App\Models\Student;
 use App\Support\AcademicYear;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,12 @@ class CashPaymentController extends Controller
     public function index(Request $request): View
     {
         $academicYear = (string) $request->query('year', AcademicYear::current());
+
+        // Abaikan tahun ajaran yang formatnya tidak dikenal agar rekap tetap valid.
+        if (! preg_match('/^\d{4}\/\d{4}$/', $academicYear)) {
+            $academicYear = AcademicYear::current();
+        }
+
         $status = (string) $request->query('status', '');
 
         // Cari nomor minggu terakhir yang sudah memiliki catatan pada tahun ajaran ini.
@@ -58,14 +66,84 @@ class CashPaymentController extends Controller
                 $student->current_payment = $student->cashPayments->first();
             });
 
+        // Ambil riwayat pengeluaran kas pada tahun ajaran terpilih untuk ditampilkan di halaman.
+        $expenses = CashExpense::query()
+            ->with('recordedBy')
+            ->where('academic_year', $academicYear)
+            ->latest('expense_date')
+            ->latest('id')
+            ->paginate(10, ['*'], 'expense_page')
+            ->withQueryString();
+
         return view('treasurer.cash.index', [
             'payments' => $payments,
             'students' => $students,
+            'expenses' => $expenses,
+            'monthlyRecap' => $this->monthlyRecap($academicYear),
             'academicYear' => $academicYear,
             'academicYears' => AcademicYear::options(4),
             'week' => $week,
             'status' => $status,
         ]);
+    }
+
+    /**
+     * Menyusun rekap pemasukan dan pengeluaran kas per bulan dalam tahun ajaran.
+     *
+     * @return array{months: array<int, array{label: string, income: float, expense: float, balance: float}>, income: float, expense: float, balance: float}
+     */
+    private function monthlyRecap(string $academicYear): array
+    {
+        // Tahun ajaran dimulai Juli, jadi tahun awalnya diambil dari label "2026/2027".
+        $startYear = (int) substr($academicYear, 0, 4);
+
+        // Bangun dua belas bulan berurutan mulai Juli sampai Juni.
+        $months = collect(range(0, 11))
+            ->map(fn (int $offset) => CarbonImmutable::create($startYear, 7, 1)->addMonthsNoOverflow($offset));
+
+        // Ambil pemasukan kas lunas dan seluruh pengeluaran pada tahun ajaran terpilih.
+        $payments = CashPayment::query()
+            ->where('academic_year', $academicYear)
+            ->where('status', CashPayment::STATUS_PAID)
+            ->get(['payment_date', 'amount']);
+
+        $expenses = CashExpense::query()
+            ->where('academic_year', $academicYear)
+            ->get(['expense_date', 'amount']);
+
+        $incomeTotal = 0.0;
+        $expenseTotal = 0.0;
+
+        // Hitung pemasukan, pengeluaran, dan saldo untuk setiap bulan.
+        $rows = $months->map(function (CarbonImmutable $month) use ($payments, $expenses, &$incomeTotal, &$expenseTotal): array {
+            $key = $month->format('Y-m');
+
+            // Pemasukan diambil dari kas berstatus lunas saja.
+            $income = (float) $payments
+                ->filter(fn (CashPayment $payment) => $payment->payment_date?->format('Y-m') === $key)
+                ->sum('amount');
+
+            $expense = (float) $expenses
+                ->filter(fn (CashExpense $expense) => $expense->expense_date?->format('Y-m') === $key)
+                ->sum('amount');
+
+            $incomeTotal += $income;
+            $expenseTotal += $expense;
+
+            return [
+                'label' => $month->locale('id')->translatedFormat('F Y'),
+                'income' => $income,
+                'expense' => $expense,
+                'balance' => $income - $expense,
+            ];
+        })->all();
+
+        return [
+            'months' => $rows,
+            'income' => $incomeTotal,
+            'expense' => $expenseTotal,
+            'balance' => $incomeTotal - $expenseTotal,
+        ];
     }
 
     /**
