@@ -2,14 +2,13 @@
 
 namespace App\Http\Requests\Auth;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Menangani validasi dan pembatasan percobaan pada form login staf maupun siswa.
+ * Menangani validasi dan pembatasan percobaan pada form login.
  */
 class LoginRequest extends FormRequest
 {
@@ -24,20 +23,12 @@ class LoginRequest extends FormRequest
     /**
      * Mendapatkan aturan validasi yang berlaku untuk request login.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, array<mixed>|string>
      */
     public function rules(): array
     {
-        // Login siswa hanya memakai NIS, sedangkan staf memakai username.
-        if ($this->isStudentLogin()) {
-            return [
-                'nis' => ['required', 'string', 'max:20'],
-                'password' => ['required', 'string'],
-            ];
-        }
-
         return [
-            'login' => ['required', 'string', 'max:50'],
+            'identifier' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
         ];
     }
@@ -50,20 +41,10 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nis.required' => 'NIS wajib diisi.',
-            'nis.max' => 'NIS maksimal 20 karakter.',
-            'login.required' => 'Username wajib diisi.',
-            'login.max' => 'Username maksimal 50 karakter.',
+            'identifier.required' => 'NIS atau username wajib diisi.',
+            'identifier.max' => 'NIS atau username maksimal 50 karakter.',
             'password.required' => 'Password wajib diisi.',
         ];
-    }
-
-    /**
-     * Menentukan apakah request merupakan login siswa yang hanya memakai NIS.
-     */
-    public function isStudentLogin(): bool
-    {
-        return $this->input('mode', 'staff') === 'student';
     }
 
     /**
@@ -71,11 +52,9 @@ class LoginRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        // Rapikan spasi pada input login dan NIS serta pastikan mode selalu terisi.
+        // Rapikan spasi pada identifier sebelum validasi dan autentikasi.
         $this->merge([
-            'mode' => $this->isStudentLogin() ? 'student' : 'staff',
-            'login' => Str::of((string) $this->input('login'))->trim()->toString(),
-            'nis' => Str::of((string) $this->input('nis'))->trim()->toString(),
+            'identifier' => Str::of((string) $this->input('identifier'))->trim()->toString(),
         ]);
     }
 
@@ -84,9 +63,7 @@ class LoginRequest extends FormRequest
      */
     public function identifier(): string
     {
-        return $this->isStudentLogin()
-            ? (string) $this->input('nis')
-            : (string) $this->input('login');
+        return (string) $this->input('identifier');
     }
 
     /**
@@ -94,17 +71,10 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
+        // Gabungkan identitas dan alamat IP agar semua percobaan memakai batas yang sama.
         return Str::transliterate(
-            $this->mode().'|'.Str::lower($this->identifier()).'|'.$this->ip()
+            Str::lower($this->identifier()).'|'.$this->ip()
         );
-    }
-
-    /**
-     * Label mode login yang dipakai di dalam kunci throttle.
-     */
-    public function mode(): string
-    {
-        return $this->isStudentLogin() ? 'student' : 'staff';
     }
 
     /**
@@ -112,7 +82,7 @@ class LoginRequest extends FormRequest
      */
     public function errorField(): string
     {
-        return $this->isStudentLogin() ? 'nis' : 'login';
+        return 'identifier';
     }
 
     /**
@@ -122,12 +92,12 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        // Biarkan request lolos jika jumlah percobaan masih dalam batas aman.
+        // Lanjutkan autentikasi selama jumlah percobaan belum melewati batas.
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
 
-        // Ambil sisa waktu tunggu untuk ditampilkan pada pesan error.
+        // Tampilkan waktu tunggu yang tersisa sebelum percobaan berikutnya.
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([

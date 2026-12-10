@@ -29,20 +29,17 @@ class LoginController extends Controller
     }
 
     /**
-     * Memproses autentikasi: siswa masuk memakai NIS, sedangkan staf memakai username dan password.
+     * Memproses autentikasi menggunakan NIS siswa atau username staf.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        // Pastikan percobaan login belum melewati batas (rate limiting).
+        // Pastikan jumlah percobaan login belum melewati batas.
         $request->ensureIsNotRateLimited();
 
-        // Pilih alur autentikasi sesuai tab login yang dipakai pengguna.
-        $user = $request->isStudentLogin()
-            ? $this->resolveStudentUser($request)
-            : $this->resolveStaffUser($request);
+        $user = $this->resolveUser($request);
 
         $request->clearRateLimiter();
-        // Regenerasi sesi untuk mencegah session fixation setelah login berhasil.
+        // Ganti ID sesi setelah login untuk mencegah penyalahgunaan sesi lama.
         $request->session()->regenerate();
 
         return redirect()->to($user->dashboardUrl());
@@ -63,23 +60,23 @@ class LoginController extends Controller
     }
 
     /**
-     * Mencari akun siswa berdasarkan NIS, membuat akun bila belum ada, lalu memverifikasi password.
+     * Mencari akun siswa berdasarkan NIS, membuat akun bila belum ada, lalu memeriksa password.
      *
      * @throws ValidationException
      */
     private function resolveStudentUser(LoginRequest $request): User
     {
-        // Cari siswa lewat NIS sekaligus memuat relasi akun dan posisinya (eager loading).
+        // Cari NIS siswa sekaligus muat relasi akun dan posisinya.
         $student = Student::query()
             ->with(['user', 'position'])
-            ->where('nis', $request->string('nis')->toString())
+            ->where('nis', $request->identifier())
             ->first();
 
         if (! $student) {
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'nis' => 'NIS atau password salah.',
+                'identifier' => 'NIS/username atau password salah.',
             ]);
         }
 
@@ -87,7 +84,7 @@ class LoginController extends Controller
 
         // Buat akun login otomatis bagi siswa yang belum memiliki akun.
         if (! $user) {
-            // Simpan akun baru dan tautkan ke siswa dalam satu transaction.
+            // Buat akun dan tautkan ke profil siswa sebagai satu transaksi.
             $user = DB::transaction(function () use ($student) {
                 $user = User::create([
                     'username' => $student->nis,
@@ -106,7 +103,7 @@ class LoginController extends Controller
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'nis' => 'NIS atau password salah.',
+                'identifier' => 'NIS/username atau password salah.',
             ]);
         }
 
@@ -116,17 +113,37 @@ class LoginController extends Controller
     }
 
     /**
-     * Memvalidasi username dan password staf lalu memastikan akun tersebut bukan akun siswa.
+     * Mencari akun melalui NIS atau username dan menolak identitas yang mengarah ke dua akun.
      *
      * @throws ValidationException
      */
-    private function resolveStaffUser(LoginRequest $request): User
+    private function resolveUser(LoginRequest $request): User
     {
-        $identifier = $request->string('login')->toString();
+        $identifier = $request->identifier();
+
+        // Periksa kedua sumber identitas sebelum memilih jalur autentikasi.
+        $student = Student::query()
+            ->with(['user', 'position'])
+            ->where('nis', $identifier)
+            ->first();
 
         $user = User::query()->where('username', $identifier)->first();
 
-        // Susun kredensial yang akan diperiksa oleh Auth::attempt.
+        // Tolak bentrok agar satu identitas tidak dapat memilih akun secara ambigu.
+        if ($student && $user && (! $student->user || ! $student->user->is($user))) {
+            $request->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'identifier' => 'NIS/username atau password salah.',
+            ]);
+        }
+
+        // NIS siswa tetap memakai aturan akun siswa, termasuk pembuatan akun awal.
+        if ($student) {
+            return $this->resolveStudentUser($request);
+        }
+
+        // Susun kredensial username untuk diperiksa oleh Auth::attempt.
         $credentials = [
             'username' => $user?->username,
             'password' => (string) $request->input('password'),
@@ -136,17 +153,17 @@ class LoginController extends Controller
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'login' => 'Username atau password salah.',
+                'identifier' => 'NIS/username atau password salah.',
             ]);
         }
 
-        // Akun siswa tidak boleh masuk melalui jalur staf.
+        // Akun siswa tetap harus cocok dengan profil NIS-nya.
         if ($user->isStudentAccount()) {
             Auth::logout();
             $request->hitRateLimiter();
 
             throw ValidationException::withMessages([
-                'login' => 'Akun siswa harus masuk melalui tab Siswa menggunakan NIS.',
+                'identifier' => 'NIS/username atau password salah.',
             ]);
         }
 

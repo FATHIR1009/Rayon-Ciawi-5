@@ -45,7 +45,9 @@ class LoginTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Login Rayon Ciawi 5')
-            ->assertSee('NIS');
+            ->assertSee('NIS atau username')
+            ->assertDontSee('data-tab="student"')
+            ->assertDontSee('data-tab="staff"');
     }
 
     public function test_admin_can_login_with_username(): void
@@ -53,8 +55,7 @@ class LoginTest extends TestCase
         $admin = $this->makeUser(User::ROLE_ADMIN, 'admin');
 
         $response = $this->post('/login', [
-            'mode' => 'staff',
-            'login' => 'admin',
+            'identifier' => 'admin',
             'password' => 'password123',
         ]);
 
@@ -67,8 +68,7 @@ class LoginTest extends TestCase
         $treasurer = $this->makeStudent('12209004', User::ROLE_TREASURER);
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209004',
+            'identifier' => '12209004',
             'password' => '12209004',
         ]);
 
@@ -81,8 +81,7 @@ class LoginTest extends TestCase
         $user = $this->makeStudent();
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209001',
+            'identifier' => '12209001',
             'password' => '12209001',
         ]);
 
@@ -93,13 +92,12 @@ class LoginTest extends TestCase
     public function test_student_login_fails_with_unknown_nis(): void
     {
         $response = $this->from('/login')->post('/login', [
-            'mode' => 'student',
-            'nis' => '99999999',
+            'identifier' => '99999999',
             'password' => '12209001',
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('nis');
+        $response->assertSessionHasErrors('identifier');
         $this->assertGuest();
     }
 
@@ -108,13 +106,12 @@ class LoginTest extends TestCase
         $this->makeStudent();
 
         $response = $this->from('/login')->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209001',
+            'identifier' => '12209001',
             'password' => 'password-salah',
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('nis');
+        $response->assertSessionHasErrors('identifier');
         $this->assertGuest();
     }
 
@@ -130,8 +127,7 @@ class LoginTest extends TestCase
         ]);
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209009',
+            'identifier' => '12209009',
             'password' => '12209009',
         ]);
 
@@ -147,39 +143,27 @@ class LoginTest extends TestCase
         $this->assertTrue(Hash::check('12209009', $user->password));
     }
 
-    public function test_student_cannot_login_through_staff_tab(): void
+    public function test_login_fails_when_username_conflicts_with_another_student_nis(): void
     {
-        $user = User::create([
-            'username' => '12209001',
-            'password' => '12209001',
-            'role' => User::ROLE_STUDENT,
-        ]);
-
-        Student::create([
-            'user_id' => $user->id,
-            'nis' => '12209001',
-            'name' => 'Ahmad Syarif',
-            'class' => 'XII PPLG 1',
-        ]);
+        $this->makeStudent('12209001');
+        $this->makeUser(User::ROLE_ADMIN, '12209001');
 
         $response = $this->from('/login')->post('/login', [
-            'mode' => 'staff',
-            'login' => '12209001',
+            'identifier' => '12209001',
             'password' => '12209001',
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
+        $response->assertSessionHasErrors('identifier');
         $this->assertGuest();
     }
 
-    public function test_treasurer_can_login_through_student_tab(): void
+    public function test_treasurer_can_login_with_identifier_and_password(): void
     {
         $treasurer = $this->makeStudent('12209004', User::ROLE_TREASURER);
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209004',
+            'identifier' => '12209004',
             'password' => '12209004',
         ]);
 
@@ -187,28 +171,12 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($treasurer);
     }
 
-    public function test_treasurer_cannot_login_through_staff_tab(): void
-    {
-        $this->makeStudent('12209004', User::ROLE_TREASURER);
-
-        $response = $this->from('/login')->post('/login', [
-            'mode' => 'staff',
-            'login' => '12209004',
-            'password' => '12209004',
-        ]);
-
-        $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
-        $this->assertGuest();
-    }
-
     public function test_secretary_can_login_with_nis_and_password(): void
     {
         $user = $this->makeStudent('12209003', User::ROLE_SECRETARY);
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209003',
+            'identifier' => '12209003',
             'password' => '12209003',
         ]);
 
@@ -221,8 +189,7 @@ class LoginTest extends TestCase
         $user = $this->makeStudent('12209006', User::ROLE_DUTA_KEBERSIHAN);
 
         $response = $this->post('/login', [
-            'mode' => 'student',
-            'nis' => '12209006',
+            'identifier' => '12209006',
             'password' => '12209006',
         ]);
 
@@ -230,48 +197,17 @@ class LoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_secretary_cannot_login_through_staff_tab(): void
-    {
-        $this->makeStudent('12209003', User::ROLE_SECRETARY);
-
-        $response = $this->from('/login')->post('/login', [
-            'mode' => 'staff',
-            'login' => '12209003',
-            'password' => '12209003',
-        ]);
-
-        $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
-        $this->assertGuest();
-    }
-
-    public function test_duta_kebersihan_cannot_login_through_staff_tab(): void
-    {
-        $this->makeStudent('12209006', User::ROLE_DUTA_KEBERSIHAN);
-
-        $response = $this->from('/login')->post('/login', [
-            'mode' => 'staff',
-            'login' => '12209006',
-            'password' => '12209006',
-        ]);
-
-        $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
-        $this->assertGuest();
-    }
-
     public function test_login_fails_with_wrong_password(): void
     {
         $this->makeUser(User::ROLE_ADMIN, 'admin');
 
         $response = $this->from('/login')->post('/login', [
-            'mode' => 'staff',
-            'login' => 'admin',
+            'identifier' => 'admin',
             'password' => 'password-salah',
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors('login');
+        $response->assertSessionHasErrors('identifier');
         $this->assertGuest();
     }
 

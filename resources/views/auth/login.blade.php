@@ -106,37 +106,6 @@
             color: var(--muted);
         }
 
-        .tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-            padding: 4px;
-            margin-bottom: 24px;
-            background: var(--surface);
-            border-radius: 10px;
-        }
-
-        .tab {
-            height: 38px;
-            border: 0;
-            border-radius: 7px;
-            background: transparent;
-            color: var(--muted);
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .tab:hover { color: var(--navy); }
-
-        .tab.is-active {
-            background: #fff;
-            color: var(--navy);
-            box-shadow: 0 2px 8px rgba(48, 73, 112, 0.12);
-        }
-
         .field { margin-bottom: 20px; }
 
         .field label {
@@ -257,8 +226,6 @@
     <span class="circle circle-top"></span>
     <span class="circle circle-bottom"></span>
 
-    @php($activeMode = old('mode', $errors->has('login') || $errors->has('password') ? 'staff' : 'student'))
-
     <div class="auth-shell">
         @if ($errors->any())
             <div class="alert" role="alert">
@@ -276,109 +243,52 @@
 
         <div class="card">
             <h1 class="card-title">Login Rayon Ciawi 5</h1>
-            <p class="card-subtitle">Masuk dengan NIS atau akun admin</p>
-
-            <div class="tabs" role="tablist">
-                <button type="button" class="tab" data-tab="student" role="tab">Siswa</button>
-                <button type="button" class="tab" data-tab="staff" role="tab">Admin</button>
-            </div>
+            <p class="card-subtitle">Masuk dengan NIS atau username</p>
 
             <form method="POST" action="{{ route('login') }}" novalidate>
                 @csrf
-                <input type="hidden" name="mode" id="login-mode" value="{{ $activeMode }}">
-
-                <div data-panel="student">
-                    <div class="field {{ $errors->has('nis') ? 'has-error' : '' }}">
-                        <label for="nis">NIS</label>
-                        <div class="input-wrap">
-                            <input
-                                type="text"
-                                id="nis"
-                                name="nis"
-                                value="{{ old('nis', old('login')) }}"
-                                placeholder="Contoh: 12209001"
-                                inputmode="numeric"
-                                maxlength="20"
-                                autocomplete="off"
-                                @if ($activeMode !== 'student') disabled @endif
-                            >
-                        </div>
-                        @error('nis')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
+                <div class="field {{ $errors->has('identifier') ? 'has-error' : '' }}">
+                    <label for="identifier">NIS atau username</label>
+                    <div class="input-wrap">
+                        <input
+                            type="text"
+                            id="identifier"
+                            name="identifier"
+                            value="{{ old('identifier') }}"
+                            placeholder="Masukkan NIS atau username"
+                            autocomplete="username"
+                            maxlength="50"
+                            autofocus
+                        >
                     </div>
-
-                    <div class="field {{ $errors->has('password') ? 'has-error' : '' }}">
-                        <label for="student_password">Password</label>
-                        <div class="input-wrap">
-                            <input
-                                type="password"
-                                id="student_password"
-                                name="password"
-                                placeholder="Masukkan password"
-                                autocomplete="current-password"
-                                @if ($activeMode !== 'student') disabled @endif
-                            >
-                            <button type="button" class="toggle-password" data-toggle-password aria-label="Tampilkan password">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                            </button>
-                        </div>
-                        @error('password')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <p class="hint">Masukkan NIS dan password akun Anda. Password awal adalah NIS dan dapat diubah melalui menu Profil.</p>
+                    @error('identifier')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <div data-panel="staff" @if ($activeMode !== 'staff') hidden @endif>
-                    <div class="field {{ $errors->has('login') ? 'has-error' : '' }}">
-                        <label for="login">Username</label>
-                        <div class="input-wrap">
-                            <input
-                                type="text"
-                                id="login"
-                                name="login"
-                                value="{{ old('login') }}"
-                                placeholder="Masukkan username"
-                                autocomplete="username"
-                                maxlength="50"
-                                @if ($activeMode !== 'staff') disabled @endif
-                            >
-                        </div>
-                        @error('login')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
+                <div class="field {{ $errors->has('password') ? 'has-error' : '' }}">
+                    <label for="password">Password</label>
+                    <div class="input-wrap">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Masukkan password"
+                            autocomplete="current-password"
+                        >
+                        <button type="button" class="toggle-password" data-toggle-password aria-label="Tampilkan password">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
                     </div>
-
-                    <div class="field {{ $errors->has('password') ? 'has-error' : '' }}">
-                        <label for="password">Password</label>
-                        <div class="input-wrap">
-                            <input
-                                type="password"
-                                id="password"
-                                name="password"
-                                placeholder="Masukkan password"
-                                autocomplete="current-password"
-                                @if ($activeMode !== 'staff') disabled @endif
-                            >
-                            <button type="button" class="toggle-password" data-toggle-password aria-label="Tampilkan password">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                            </button>
-                        </div>
-                        @error('password')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <p class="hint">Khusus Pembimbing Siswa dan Bendahara.</p>
+                    @error('password')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
                 </div>
+
+                <p class="hint">Password awal akun siswa adalah NIS dan dapat diubah melalui menu Profil.</p>
 
                 <button type="submit" class="submit">Masuk</button>
             </form>
@@ -389,32 +299,6 @@
 
     <script>
         (function () {
-            var form = document.querySelector('form');
-            var modeInput = document.getElementById('login-mode');
-            var tabs = document.querySelectorAll('[data-tab]');
-            var panels = document.querySelectorAll('[data-panel]');
-
-            function activate(mode) {
-                modeInput.value = mode;
-
-                tabs.forEach(function (tab) {
-                    tab.classList.toggle('is-active', tab.dataset.tab === mode);
-                    tab.setAttribute('aria-selected', tab.dataset.tab === mode ? 'true' : 'false');
-                });
-
-                panels.forEach(function (panel) {
-                    var isActive = panel.dataset.panel === mode;
-                    panel.hidden = !isActive;
-                    panel.querySelectorAll('input').forEach(function (input) {
-                        input.disabled = !isActive;
-                    });
-                });
-            }
-
-            tabs.forEach(function (tab) {
-                tab.addEventListener('click', function () { activate(tab.dataset.tab); });
-            });
-
             document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
                 button.addEventListener('click', function () {
                     var input = button.closest('.input-wrap').querySelector('input');
@@ -426,7 +310,6 @@
                 });
             });
 
-            activate(modeInput.value);
         })();
     </script>
 </body>
