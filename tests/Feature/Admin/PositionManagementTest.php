@@ -29,17 +29,103 @@ class PositionManagementTest extends TestCase
             ->assertSee('Ahmad Syarif');
     }
 
-    public function test_admin_cannot_create_or_change_positions(): void
+    public function test_admin_can_create_position(): void
     {
-        $position = Position::create(['name' => 'Sekretaris']);
-        $admin = $this->admin();
+        $this->actingAs($this->admin())
+            ->post(route('admin.positions.store'), ['name' => 'Kedutaan Gizi'])
+            ->assertRedirect(route('admin.positions.index'));
 
-        $this->actingAs($admin)->post('/admin/positions', ['name' => 'Kedutaan Gizi'])->assertStatus(405);
-        $this->actingAs($admin)->put('/admin/positions/'.$position->id, ['name' => 'Baru'])->assertNotFound();
-        $this->actingAs($admin)->delete('/admin/positions/'.$position->id)->assertNotFound();
+        $this->assertDatabaseHas('positions', ['name' => 'Kedutaan Gizi']);
+    }
 
-        $this->assertDatabaseMissing('positions', ['name' => 'Kedutaan Gizi']);
-        $this->assertDatabaseHas('positions', ['id' => $position->id, 'name' => 'Sekretaris']);
+    public function test_admin_cannot_create_admin_controlled_position(): void
+    {
+        $response = $this->actingAs($this->admin())
+            ->from(route('admin.positions.index'))
+            ->post(route('admin.positions.store'), ['name' => 'Bendahara']);
+
+        $response->assertSessionHasErrors('name');
+        $this->assertDatabaseMissing('positions', ['name' => 'Bendahara']);
+    }
+
+    public function test_admin_can_rename_position_and_sync_member_roles(): void
+    {
+        $position = Position::create(['name' => 'Ketua']);
+        $student = Student::factory()->create(['position_id' => $position->id]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.update', $position), ['name' => 'Kedutaan Kebersihan'])
+            ->assertRedirect(route('admin.positions.index'));
+
+        $this->assertSame('Kedutaan Kebersihan', $position->fresh()->name);
+        $this->assertSame(User::ROLE_DUTA_KEBERSIHAN, $student->user->fresh()->role);
+    }
+
+    public function test_admin_cannot_edit_or_delete_admin_controlled_position(): void
+    {
+        $bendahara = Position::create(['name' => 'Bendahara']);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.update', $bendahara), ['name' => 'Bendahara Umum'])
+            ->assertRedirect(route('admin.positions.index'))
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.positions.destroy', $bendahara))
+            ->assertRedirect(route('admin.positions.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('positions', ['id' => $bendahara->id, 'name' => 'Bendahara']);
+    }
+
+    public function test_admin_can_delete_unused_position_but_not_used_position(): void
+    {
+        $unused = Position::create(['name' => 'Kedutaan Ibadah']);
+        $used = Position::create(['name' => 'Ketua Rayon']);
+        Student::factory()->create(['position_id' => $used->id]);
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.positions.destroy', $unused))
+            ->assertRedirect(route('admin.positions.index'));
+
+        $this->assertDatabaseMissing('positions', ['id' => $unused->id]);
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.positions.destroy', $used))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('positions', ['id' => $used->id]);
+    }
+
+    public function test_admin_can_assign_member_and_role_follows_position(): void
+    {
+        $position = Position::create(['name' => 'Kedutaan Kebersihan']);
+        $student = Student::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.members.update', $student), ['position_id' => $position->id])
+            ->assertRedirect(route('admin.positions.index'));
+
+        $this->assertSame($position->id, $student->fresh()->position_id);
+        $this->assertSame(User::ROLE_DUTA_KEBERSIHAN, $student->user->fresh()->role);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.members.update', $student), ['position_id' => null]);
+
+        $this->assertNull($student->fresh()->position_id);
+        $this->assertSame(User::ROLE_STUDENT, $student->user->fresh()->role);
+    }
+
+    public function test_admin_cannot_assign_member_to_admin_controlled_position(): void
+    {
+        $bendahara = Position::create(['name' => 'Bendahara']);
+        $student = Student::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.positions.members.update', $student), ['position_id' => $bendahara->id])
+            ->assertSessionHas('error');
+
+        $this->assertNull($student->fresh()->position_id);
     }
 
     public function test_admin_can_assign_up_to_two_bendahara(): void
@@ -162,6 +248,9 @@ class PositionManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Cari nama, NIS, atau kelas...')
             ->assertSee('data-student-search', false)
+            ->assertSee('Tambah Jabatan')
+            ->assertSee('Daftar Jabatan')
+            ->assertSee('Anggota & Jabatan', false)
             ->assertSee('Ahmad Syarif')
             ->assertSee('12209001')
             ->assertSee('X PPLG 1')

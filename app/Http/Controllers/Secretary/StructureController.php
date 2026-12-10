@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Secretary;
 use App\Http\Controllers\Controller;
 use App\Models\Position;
 use App\Models\Student;
+use App\Support\StructureManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,7 +65,7 @@ class StructureController extends Controller
                 ->withErrors(['name' => 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.']);
         }
 
-        Position::create($data);
+        StructureManager::create($data['name']);
 
         return redirect()
             ->route('secretary.structure.index')
@@ -101,17 +101,7 @@ class StructureController extends Controller
                 ->withErrors(['name' => 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.']);
         }
 
-        // Perbarui jabatan sekaligus sinkronkan role seluruh anggotanya dalam satu transaksi.
-        DB::transaction(function () use ($position, $data) {
-            $position->update($data);
-
-            $role = Position::roleForName($position->name);
-
-            $position->students()
-                ->with('user')
-                ->get()
-                ->each(fn (Student $student) => $student->user?->update(['role' => $role]));
-        });
+        StructureManager::rename($position, $data['name']);
 
         return redirect()
             ->route('secretary.structure.index')
@@ -130,14 +120,12 @@ class StructureController extends Controller
                 ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
-        // Cegah penghapusan jabatan yang masih dipakai siswa.
-        if ($position->students()->exists()) {
+        // Tolak penghapusan jabatan yang masih dipakai siswa.
+        if (! StructureManager::delete($position)) {
             return redirect()
                 ->route('secretary.structure.index')
                 ->with('error', 'Jabatan masih dipakai siswa. Pindahkan siswa terlebih dahulu.');
         }
-
-        $position->delete();
 
         return redirect()
             ->route('secretary.structure.index')
@@ -173,14 +161,7 @@ class StructureController extends Controller
                 ->with('error', 'Jabatan Bendahara dan Sekretaris hanya dapat diatur oleh admin.');
         }
 
-        // Perbarui jabatan siswa dan role akunnya dalam satu transaksi.
-        DB::transaction(function () use ($student, $position) {
-            $student->update(['position_id' => $position?->id]);
-
-            $student->user?->update([
-                'role' => Position::roleForName($position?->name),
-            ]);
-        });
+        StructureManager::assign($student, $position);
 
         return redirect()
             ->route('secretary.structure.index')

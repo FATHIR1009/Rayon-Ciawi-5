@@ -48,6 +48,10 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::get('/positions', [AdminPositionController::class, 'index'])->name('positions.index');
         Route::put('/positions/bendahara', [AdminPositionController::class, 'updateBendahara'])->name('positions.bendahara');
         Route::put('/positions/sekretaris', [AdminPositionController::class, 'updateSekretaris'])->name('positions.sekretaris');
+        Route::post('/positions', [AdminPositionController::class, 'store'])->name('positions.store');
+        Route::put('/positions/members/{student}', [AdminPositionController::class, 'updateMember'])->name('positions.members.update');
+        Route::put('/positions/{position}', [AdminPositionController::class, 'update'])->name('positions.update');
+        Route::delete('/positions/{position}', [AdminPositionController::class, 'destroy'])->name('positions.destroy');
 
         Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
 
