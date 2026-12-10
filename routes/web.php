@@ -43,6 +43,8 @@ Route::middleware(['auth', 'role:ADMIN'])
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
+        Route::get('/students/data', [AdminStudentController::class, 'data'])->name('students.data');
+
         Route::resource('students', AdminStudentController::class)->except('show');
 
         Route::get('/positions', [AdminPositionController::class, 'index'])->name('positions.index');

@@ -9,8 +9,66 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-dt@2/css/dataTables.dataTables.min.css">
     <style>
         body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+        /* Selaraskan tampilan DataTables dengan palet aplikasi. */
+        table.dataTable {
+            width: 100% !important;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        table.dataTable thead th {
+            background-color: #F1F4F8;
+            border-bottom: 1px solid #E2E8F0;
+            color: #6B7C96;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 12px 24px;
+            text-transform: uppercase;
+        }
+
+        table.dataTable tbody td {
+            border-top: 1px solid #E2E8F0;
+            color: #1E2B49;
+            padding: 12px 24px;
+        }
+
+        table.dataTable tbody tr:hover > * {
+            background-color: #F8FAFC;
+        }
+
+        div.dt-container .dt-info,
+        div.dt-container .dt-length,
+        div.dt-container .dt-search {
+            color: #6B7C96;
+            font-size: 11px;
+        }
+
+        div.dt-container .dt-paging .dt-paging-button {
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            color: #304970;
+            font-size: 11px;
+            font-weight: 600;
+            margin: 0 2px;
+        }
+
+        div.dt-container .dt-paging .dt-paging-button.current,
+        div.dt-container .dt-paging .dt-paging-button.current:hover {
+            background-color: #304970 !important;
+            border-color: #304970 !important;
+            color: #FFFFFF !important;
+        }
+
+        div.dt-container .dt-paging .dt-paging-button:hover {
+            background-color: #F1F4F8 !important;
+            border-color: #304970 !important;
+            color: #1E2B49 !important;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-[#F1F4F8] text-[#1E2B49]">
@@ -174,6 +232,8 @@
 
     @include('layouts.partials.confirm-modal')
 
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@2/js/dataTables.min.js"></script>
     <script>
         document.querySelectorAll('form[data-confirm-logout]').forEach((form) => {
             form.addEventListener('submit', async (event) => {
@@ -192,30 +252,35 @@
             });
         });
 
-        document.querySelectorAll('form[data-confirm-form]').forEach((form) => {
-            form.addEventListener('submit', async (event) => {
-                event.preventDefault();
+        // Delegated agar form konfirmasi hasil render ulang DataTables tetap berfungsi.
+        document.addEventListener('submit', async (event) => {
+            const form = event.target.closest('form[data-confirm-form]');
 
-                let details = [];
+            if (! form) {
+                return;
+            }
 
-                try {
-                    details = JSON.parse(form.dataset.confirmDetails || '[]');
-                } catch (error) {
-                    details = [];
-                }
+            event.preventDefault();
 
-                const confirmed = await window.confirmAction({
-                    title: form.dataset.confirmTitle || 'Konfirmasi',
-                    message: form.dataset.confirmMessage || '',
-                    details: details,
-                    confirmLabel: form.dataset.confirmLabel || 'Ya, Lanjutkan',
-                    tone: form.dataset.confirmTone || 'orange',
-                });
+            let details = [];
 
-                if (confirmed) {
-                    form.submit();
-                }
+            try {
+                details = JSON.parse(form.dataset.confirmDetails || '[]');
+            } catch (error) {
+                details = [];
+            }
+
+            const confirmed = await window.confirmAction({
+                title: form.dataset.confirmTitle || 'Konfirmasi',
+                message: form.dataset.confirmMessage || '',
+                details: details,
+                confirmLabel: form.dataset.confirmLabel || 'Ya, Lanjutkan',
+                tone: form.dataset.confirmTone || 'orange',
             });
+
+            if (confirmed) {
+                form.submit();
+            }
         });
 
         const copyToClipboard = async (text) => {
@@ -273,6 +338,51 @@
                 window.setTimeout(() => {
                     button.textContent = originalLabel;
                 }, 2000);
+            });
+        });
+
+        // Inisialisasi seluruh tabel server-side yang memakai komponen x-data-table.
+        document.querySelectorAll('table[data-datatable]').forEach((table) => {
+            let config = {};
+
+            try {
+                config = JSON.parse(table.dataset.config || '{}');
+            } catch (error) {
+                return;
+            }
+
+            new window.DataTable(table, {
+                processing: true,
+                serverSide: true,
+                searching: false,
+                pageLength: config.pageLength || 10,
+                order: config.order || [],
+                ajax: {
+                    url: config.url,
+                    data: (payload) => {
+                        Object.entries(config.filters || {}).forEach(([key, value]) => {
+                            if (value !== null && value !== undefined && value !== '') {
+                                payload[key] = value;
+                            }
+                        });
+                    },
+                },
+                columns: config.columns || [],
+                language: {
+                    processing: 'Memuat...',
+                    emptyTable: 'Belum ada data.',
+                    zeroRecords: 'Tidak ada data yang cocok.',
+                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
+                    infoEmpty: 'Tidak ada data',
+                    infoFiltered: '(disaring dari _MAX_ total data)',
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    paginate: {
+                        first: 'Awal',
+                        previous: 'Sebelumnya',
+                        next: 'Berikutnya',
+                        last: 'Akhir',
+                    },
+                },
             });
         });
     </script>

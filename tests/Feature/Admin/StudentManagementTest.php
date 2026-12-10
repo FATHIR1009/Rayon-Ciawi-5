@@ -25,7 +25,9 @@ class StudentManagementTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('admin.students.index'))
             ->assertOk()
-            ->assertSee('Daftar Siswa');
+            ->assertSee('Daftar Siswa')
+            ->assertSee('id="students-table"', false)
+            ->assertSee('data-datatable', false);
     }
 
     public function test_admin_can_create_student_with_automatic_account(): void
@@ -130,6 +132,50 @@ class StudentManagementTest extends TestCase
 
         $this->actingAs($treasurer)
             ->get(route('admin.students.index'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_fetch_student_datatable(): void
+    {
+        $student = Student::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.students.data', ['draw' => 1, 'start' => 0, 'length' => 10]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment(['nis' => $student->nis]);
+    }
+
+    public function test_student_datatable_filters_by_search_and_class(): void
+    {
+        $target = Student::factory()->create([
+            'name' => 'Ahmad Syarif',
+            'class' => 'XII PPLG 1',
+        ]);
+        Student::factory()->create([
+            'name' => 'Budi Santoso',
+            'class' => 'XII TJKT 2',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.students.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'q' => 'Ahmad',
+                'class' => 'XII PPLG 1',
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['nis' => $target->nis])
+            ->assertJsonMissing(['name' => 'Budi Santoso']);
+    }
+
+    public function test_non_admin_cannot_fetch_student_datatable(): void
+    {
+        $treasurer = User::factory()->create(['role' => User::ROLE_TREASURER]);
+
+        $this->actingAs($treasurer)
+            ->getJson(route('admin.students.data'))
             ->assertForbidden();
     }
 }

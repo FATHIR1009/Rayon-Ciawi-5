@@ -68,75 +68,19 @@
             </div>
         </form>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Siswa</th>
-                        <th class="px-6 py-3 font-bold">NIS</th>
-                        <th class="px-6 py-3 font-bold">Kelas</th>
-                        <th class="px-6 py-3 font-bold">Jabatan</th>
-                        <th class="px-6 py-3 text-right font-bold">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($students as $student)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3">
-                                <div class="flex items-center gap-3">
-                                    @if ($student->avatar)
-                                        <img src="{{ Storage::disk('public')->url($student->avatar) }}" alt="{{ $student->name }}"
-                                             class="h-9 w-9 rounded-full object-cover">
-                                    @else
-                                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#304970] text-[11px] font-bold uppercase text-white">
-                                            {{ Str::substr($student->name, 0, 1) }}
-                                        </span>
-                                    @endif
-                                    <div>
-                                        <p class="font-semibold">{{ $student->name }}</p>
-                                        <p class="text-[11px] text-[#6B7C96]">{{ $student->bio ?: 'Siswa Rayon Ciawi 5' }}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-3 font-medium">{{ $student->nis }}</td>
-                            <td class="px-6 py-3">{{ $student->class }}</td>
-                            <td class="px-6 py-3">
-                                <span class="rounded-md bg-[#304970]/10 px-2 py-1 text-[10px] font-semibold text-[#304970]">
-                                    {{ $student->position?->name ?? 'Anggota' }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-3">
-                                <div class="flex items-center justify-end gap-2">
-                                    <a href="{{ route('admin.students.edit', $student) }}"
-                                       class="rounded-md border border-[#E2E8F0] px-3 py-1.5 text-[11px] font-semibold text-[#304970] transition hover:border-[#304970]">Edit</a>
-                                    <form method="POST" action="{{ route('admin.students.destroy', $student) }}"
-                                          data-confirm-form
-                                          data-confirm-title="Arsipkan siswa?"
-                                          data-confirm-message="Data {{ $student->name }} akan diarsipkan dan akun login siswa dinonaktifkan."
-                                          data-confirm-label="Ya, Arsipkan"
-                                          data-confirm-tone="red">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="5" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">
-                                Tidak ada siswa yang cocok dengan filter.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if ($students->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">
-                {{ $students->links() }}
-            </div>
-        @endif
+        <x-data-table
+            id="students-table"
+            :url="route('admin.students.data')"
+            :filters="$filters"
+            :columns="[
+                ['label' => 'Siswa', 'data' => 'student_cell', 'orderable' => false],
+                ['label' => 'NIS', 'data' => 'nis'],
+                ['label' => 'Kelas', 'data' => 'class'],
+                ['label' => 'Jabatan', 'data' => 'position_name', 'orderable' => false],
+                ['label' => 'Aksi', 'data' => 'actions', 'orderable' => false, 'className' => 'text-right'],
+            ]"
+            :page-length="10"
+            class="min-w-[820px]"
+        />
     </div>
 @endsection

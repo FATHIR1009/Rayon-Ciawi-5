@@ -10,10 +10,13 @@ use App\Models\Position;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\AcademicYear;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Mengelola data siswa beserta akun loginnya, termasuk pencarian, filter, dan pengarsipan.
@@ -29,22 +32,6 @@ class StudentController extends Controller
         $class = trim((string) $request->query('class'));
         $positionId = $request->integer('position');
 
-        // Muat relasi posisi sekaligus agar tidak query berulang (eager loading).
-        $students = Student::query()
-            ->with('position')
-            // Pencarian hanya dijalankan jika kata kunci tidak kosong.
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('nis', 'like', "%{$search}%");
-                });
-            })
-            ->when($class !== '', fn ($query) => $query->where('class', $class))
-            ->when($positionId > 0, fn ($query) => $query->where('position_id', $positionId))
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
-
         // Ambil daftar kelas unik untuk pilihan filter.
         $classes = Student::query()
             ->select('class')
@@ -53,12 +40,17 @@ class StudentController extends Controller
             ->pluck('class');
 
         return view('admin.students.index', [
-            'students' => $students,
             'classes' => $classes,
             'positions' => Position::orderBy('name')->get(),
             'search' => $search,
             'class' => $class,
             'positionId' => $positionId,
+            // Filter diteruskan ke endpoint DataTables lewat parameter q/class/position.
+            'filters' => [
+                'q' => $search,
+                'class' => $class,
+                'position' => $positionId > 0 ? $positionId : null,
+            ],
             'stats' => [
                 'total' => Student::count(),
                 'classes' => Student::query()->distinct()->count('class'),
@@ -68,6 +60,43 @@ class StudentController extends Controller
                     ->count(),
             ],
         ]);
+    }
+
+    /**
+     * Menyediakan data siswa untuk tabel server-side.
+     */
+    public function data(Request $request): JsonResponse
+    {
+        return DataTables::eloquent($this->filteredQuery($request))
+            ->addColumn('student_cell', fn (Student $student): string => view('admin.students.partials.cell', ['student' => $student])->render())
+            ->addColumn('position_name', fn (Student $student): string => '<span class="rounded-md bg-[#304970]/10 px-2 py-1 text-[10px] font-semibold text-[#304970]">'.e($student->position?->name ?? 'Anggota').'</span>')
+            ->addColumn('actions', fn (Student $student): string => view('admin.students.partials.actions', ['student' => $student])->render())
+            ->rawColumns(['student_cell', 'position_name', 'actions'])
+            ->toJson();
+    }
+
+    /**
+     * Membangun query siswa sesuai filter pencarian, kelas, dan jabatan.
+     */
+    private function filteredQuery(Request $request): Builder
+    {
+        $search = trim((string) $request->query('q'));
+        $class = trim((string) $request->query('class'));
+        $positionId = $request->integer('position');
+
+        // Muat relasi posisi sekaligus agar tidak query berulang (eager loading).
+        return Student::query()
+            ->with('position')
+            // Pencarian hanya dijalankan jika kata kunci tidak kosong.
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('nis', 'like', "%{$search}%");
+                });
+            })
+            ->when($class !== '', fn (Builder $query) => $query->where('class', $class))
+            ->when($positionId > 0, fn (Builder $query) => $query->where('position_id', $positionId))
+            ->orderBy('name');
     }
 
     /**
