@@ -49,6 +49,14 @@ class CashExpenseTest extends TestCase
         ]);
     }
 
+    public function test_expense_amount_input_accepts_regular_rupiah_values(): void
+    {
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.cash.index'))
+            ->assertOk()
+            ->assertSee('name="amount" min="1" step="1"', false);
+    }
+
     public function test_expense_requires_title_and_amount(): void
     {
         $response = $this->actingAs($this->treasurer())->post(route('treasurer.cash-expenses.store'), [

@@ -206,7 +206,7 @@
 
             <div>
                 <label for="expense_amount" class="mb-1.5 block text-[12px] font-bold text-[#1E2B49]">Nominal (Rp)</label>
-                <input type="number" id="expense_amount" name="amount" min="1" step="500" required
+                <input type="number" id="expense_amount" name="amount" min="1" step="1" required
                        value="{{ old('amount', 5000) }}"
                        class="h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
                 @error('amount')
