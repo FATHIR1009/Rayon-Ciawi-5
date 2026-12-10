@@ -148,6 +148,26 @@ class PositionManagementTest extends TestCase
             ->assertSee('Atur Sekretaris');
     }
 
+    public function test_admin_position_page_has_student_search(): void
+    {
+        Position::create(['name' => 'Bendahara']);
+        Student::factory()->create([
+            'name' => 'Ahmad Syarif',
+            'nis' => '12209001',
+            'class' => 'X PPLG 1',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.positions.index'))
+            ->assertOk()
+            ->assertSee('Cari nama, NIS, atau kelas...')
+            ->assertSee('data-student-search', false)
+            ->assertSee('Ahmad Syarif')
+            ->assertSee('12209001')
+            ->assertSee('X PPLG 1')
+            ->assertSee('Tidak ada siswa yang cocok.');
+    }
+
     public function test_secretary_cannot_access_admin_position_pages(): void
     {
         $secretary = User::factory()->create(['role' => User::ROLE_SECRETARY]);

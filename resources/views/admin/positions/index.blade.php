@@ -21,18 +21,34 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="max-h-[300px] space-y-1 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F1F4F8]/50 p-2">
+                    {{-- Kolom pencarian siswa khusus panel Bendahara. --}}
+                    <div class="mt-5">
+                        <input type="search" data-student-search placeholder="Cari nama, NIS, atau kelas..."
+                               aria-label="Cari siswa untuk Bendahara"
+                               class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#10B981]">
+                    </div>
+
+                    <div class="mt-2 max-h-[300px] space-y-1 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F1F4F8]/50 p-2">
                         @forelse ($students as $student)
-                            <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-white">
+                            {{-- Simpan kata kunci (nama, NIS, kelas) untuk filter pencarian di browser. --}}
+                            <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-white"
+                                   data-student-option
+                                   data-search="{{ \Illuminate\Support\Str::lower($student->name.' '.$student->nis.' '.$student->class) }}">
                                 <input type="checkbox" name="bendahara_ids[]" value="{{ $student->id }}"
                                        @checked(in_array($student->id, $bendaharaIds, true))
                                        class="h-4 w-4 rounded border-[#E2E8F0] text-[#10B981] focus:ring-[#10B981]">
-                                <span class="text-[12px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
-                                <span class="ml-auto text-[10px] text-[#6B7C96]">{{ $student->position?->name ?? 'Anggota' }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-[12px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
+                                    <span class="block text-[10px] text-[#6B7C96]">{{ $student->nis }} &middot; {{ $student->class }}</span>
+                                </span>
+                                <span class="shrink-0 text-[10px] text-[#6B7C96]">{{ $student->position?->name ?? 'Anggota' }}</span>
                             </label>
                         @empty
                             <p class="px-2 py-3 text-center text-[11px] text-[#6B7C96]">Belum ada siswa.</p>
                         @endforelse
+
+                        {{-- Ditampilkan oleh JavaScript bila pencarian tidak menemukan siswa. --}}
+                        <p data-student-empty class="hidden px-2 py-3 text-center text-[11px] text-[#6B7C96]">Tidak ada siswa yang cocok.</p>
                     </div>
 
                     @error('bendahara_ids')
@@ -66,18 +82,34 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="max-h-[300px] space-y-1 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F1F4F8]/50 p-2">
+                    {{-- Kolom pencarian siswa khusus panel Sekretaris. --}}
+                    <div class="mt-5">
+                        <input type="search" data-student-search placeholder="Cari nama, NIS, atau kelas..."
+                               aria-label="Cari siswa untuk Sekretaris"
+                               class="h-[38px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#6366F1]">
+                    </div>
+
+                    <div class="mt-2 max-h-[300px] space-y-1 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F1F4F8]/50 p-2">
                         @forelse ($students as $student)
-                            <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-white">
+                            {{-- Simpan kata kunci (nama, NIS, kelas) untuk filter pencarian di browser. --}}
+                            <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-white"
+                                   data-student-option
+                                   data-search="{{ \Illuminate\Support\Str::lower($student->name.' '.$student->nis.' '.$student->class) }}">
                                 <input type="checkbox" name="sekretaris_ids[]" value="{{ $student->id }}"
                                        @checked(in_array($student->id, $sekretarisIds, true))
                                        class="h-4 w-4 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]">
-                                <span class="text-[12px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
-                                <span class="ml-auto text-[10px] text-[#6B7C96]">{{ $student->position?->name ?? 'Anggota' }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-[12px] font-semibold text-[#1E2B49]">{{ $student->name }}</span>
+                                    <span class="block text-[10px] text-[#6B7C96]">{{ $student->nis }} &middot; {{ $student->class }}</span>
+                                </span>
+                                <span class="shrink-0 text-[10px] text-[#6B7C96]">{{ $student->position?->name ?? 'Anggota' }}</span>
                             </label>
                         @empty
                             <p class="px-2 py-3 text-center text-[11px] text-[#6B7C96]">Belum ada siswa.</p>
                         @endforelse
+
+                        {{-- Ditampilkan oleh JavaScript bila pencarian tidak menemukan siswa. --}}
+                        <p data-student-empty class="hidden px-2 py-3 text-center text-[11px] text-[#6B7C96]">Tidak ada siswa yang cocok.</p>
                     </div>
 
                     @error('sekretaris_ids')
@@ -164,6 +196,36 @@
 
             checkboxes.forEach((checkbox) => checkbox.addEventListener('change', refresh));
             refresh();
+
+            // Saring daftar siswa berdasarkan nama, NIS, atau kelas saat kotak pencarian diketik.
+            const search = form.querySelector('[data-student-search]');
+            const options = Array.from(form.querySelectorAll('[data-student-option]'));
+            const emptyState = form.querySelector('[data-student-empty]');
+
+            if (search) {
+                search.addEventListener('input', () => {
+                    const keyword = search.value.trim().toLowerCase();
+                    let visible = 0;
+
+                    options.forEach((option) => {
+                        const matches = keyword === '' || (option.dataset.search || '').includes(keyword);
+
+                        option.classList.toggle('hidden', ! matches);
+                        visible += matches ? 1 : 0;
+                    });
+
+                    if (emptyState) {
+                        emptyState.classList.toggle('hidden', visible > 0);
+                    }
+                });
+
+                // Cegah tombol Enter menyimpan form saat admin masih mencari siswa.
+                search.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
+                });
+            }
         });
     </script>
 @endpush
