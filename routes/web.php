@@ -87,6 +87,7 @@ Route::middleware(['auth', 'role:TREASURER'])
         Route::delete('/infaq-payments/{infaqPayment}', [InfaqPaymentController::class, 'destroy'])->name('infaq.destroy');
 
         Route::get('/reports', [TreasurerReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/data', [TreasurerReportController::class, 'data'])->name('reports.data');
         Route::get('/reports/export', [TreasurerReportController::class, 'export'])->name('reports.export');
     });
 

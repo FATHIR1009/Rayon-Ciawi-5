@@ -20,9 +20,20 @@ class ReportTest extends TestCase
 
     public function test_treasurer_can_view_report(): void
     {
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.reports.index'))
+            ->assertOk()
+            ->assertSee('Rekap & Laporan Keuangan')
+            ->assertSee('id="finance-recap-table"', false)
+            ->assertSee('data-datatable', false);
+    }
+
+    public function test_treasurer_can_fetch_report_datatable(): void
+    {
         $student = Student::factory()->create([
             'name' => 'Ahmad Syarif',
             'nis' => '12209001',
+            'class' => 'XII PPLG 1',
         ]);
 
         CashPayment::factory()->create([
@@ -40,10 +51,19 @@ class ReportTest extends TestCase
         ]);
 
         $this->actingAs($this->treasurer())
-            ->get(route('treasurer.reports.index'))
+            ->getJson(route('treasurer.reports.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+            ]))
             ->assertOk()
-            ->assertSee('Rekap & Laporan Keuangan')
-            ->assertSee('Ahmad Syarif');
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertSee('Ahmad Syarif')
+            ->assertJsonFragment([
+                'cash_paid_label' => 'Rp 5.000',
+                'weeks_paid_label' => '1 minggu',
+                'infaq_total_label' => 'Rp 3.000',
+            ]);
     }
 
     public function test_treasurer_can_export_report_as_xlsx(): void
@@ -94,10 +114,24 @@ class ReportTest extends TestCase
         Student::factory()->create(['name' => 'Budi Santoso']);
 
         $this->actingAs($this->treasurer())
-            ->get(route('treasurer.reports.index', ['q' => 'Budi']))
+            ->getJson(route('treasurer.reports.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'q' => 'Budi',
+            ]))
             ->assertOk()
             ->assertSee('Budi Santoso')
             ->assertDontSee('Ahmad Syarif');
+    }
+
+    public function test_non_treasurer_cannot_fetch_report_datatable(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->getJson(route('treasurer.reports.data', ['draw' => 1, 'start' => 0, 'length' => 10]))
+            ->assertForbidden();
     }
 
     public function test_report_totals_exclude_pending_infaq(): void

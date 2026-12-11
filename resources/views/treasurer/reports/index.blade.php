@@ -8,6 +8,28 @@
     @php
         $showKas = in_array($filters['type'], ['all', 'kas'], true);
         $showInfaq = in_array($filters['type'], ['all', 'infaq'], true);
+
+        // Kolom tabel mengikuti jenis transaksi yang dipilih.
+        $recapColumns = [
+            ['label' => 'Siswa', 'data' => 'student_cell', 'orderable' => false],
+            ['label' => 'Kelas', 'data' => 'class'],
+        ];
+
+        if ($showKas) {
+            $recapColumns = array_merge($recapColumns, [
+                ['label' => 'Kas Lunas', 'data' => 'cash_paid_label', 'orderable' => false],
+                ['label' => 'Tunggakan', 'data' => 'cash_unpaid_label', 'orderable' => false],
+                ['label' => 'Minggu Lunas', 'data' => 'weeks_paid_label', 'orderable' => false],
+            ]);
+        }
+
+        if ($showInfaq) {
+            $recapColumns = array_merge($recapColumns, [
+                ['label' => 'Infaq Berbagi', 'data' => 'infaq_berbagi_label', 'orderable' => false],
+                ['label' => 'Infaq Masjid', 'data' => 'infaq_masjid_label', 'orderable' => false],
+                ['label' => 'Total Infaq', 'data' => 'infaq_total_label', 'orderable' => false],
+            ]);
+        }
     @endphp
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -89,54 +111,15 @@
             </form>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[860px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Siswa</th>
-                        <th class="px-6 py-3 font-bold">Kelas</th>
-                        @if ($showKas)
-                            <th class="px-6 py-3 font-bold">Kas Lunas</th>
-                            <th class="px-6 py-3 font-bold">Tunggakan</th>
-                            <th class="px-6 py-3 font-bold">Minggu Lunas</th>
-                        @endif
-                        @if ($showInfaq)
-                            <th class="px-6 py-3 font-bold">Infaq Berbagi</th>
-                            <th class="px-6 py-3 font-bold">Infaq Masjid</th>
-                            <th class="px-6 py-3 font-bold">Total Infaq</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($students as $student)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3">
-                                <p class="font-semibold">{{ $student->name }}</p>
-                                <p class="text-[10px] text-[#6B7C96]">{{ $student->nis }}</p>
-                            </td>
-                            <td class="px-6 py-3">{{ $student->class }}</td>
-                            @if ($showKas)
-                                <td class="px-6 py-3 font-semibold text-[#10B981]">Rp {{ number_format((float) $student->cash_paid, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3 font-semibold text-[#EF4444]">Rp {{ number_format((float) $student->cash_unpaid, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3">{{ (int) $student->weeks_paid }} minggu</td>
-                            @endif
-                            @if ($showInfaq)
-                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_berbagi, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_masjid, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $student->infaq_berbagi + (float) $student->infaq_masjid, 0, ',', '.') }}</td>
-                            @endif
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="8" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Tidak ada data pada periode ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="finance-recap-table"
+                :url="route('treasurer.reports.data')"
+                :filters="$filters"
+                :columns="$recapColumns"
+                :page-length="15"
+                class="min-w-[860px]"
+            />
         </div>
-
-        @if ($students->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $students->links() }}</div>
-        @endif
     </div>
 @endsection

@@ -9,10 +9,12 @@ use App\Models\InfaqPayment;
 use App\Models\Student;
 use App\Support\FinanceRecap;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Menyajikan rekap keuangan kas dan infaq siswa beserta ekspor laporannya.
@@ -27,17 +29,30 @@ class ReportController extends Controller
         // Ambil filter periode dan kelas dari request.
         $filters = FinanceRecap::filters($request);
 
-        // Muat data siswa beserta rekap keuangannya sesuai filter, lalu paginasi hasilnya.
-        $students = FinanceRecap::students($filters)
-            ->paginate(15)
-            ->withQueryString();
-
         return view('treasurer.reports.index', [
-            'students' => $students,
             'classes' => $this->classes(),
             'filters' => $filters,
             'totals' => $this->totals($filters['from'], $filters['to'], $filters['class']),
         ]);
+    }
+
+    /**
+     * Menyediakan rekap keuangan per siswa untuk tabel server-side.
+     */
+    public function data(Request $request): JsonResponse
+    {
+        $filters = FinanceRecap::filters($request);
+
+        return DataTables::eloquent(FinanceRecap::students($filters))
+            ->addColumn('student_cell', fn (Student $student): string => '<div><p class="font-semibold">'.e($student->name).'</p><p class="text-[10px] text-[#6B7C96]">'.e($student->nis).'</p></div>')
+            ->addColumn('cash_paid_label', fn (Student $student): string => 'Rp '.number_format((float) $student->cash_paid, 0, ',', '.'))
+            ->addColumn('cash_unpaid_label', fn (Student $student): string => 'Rp '.number_format((float) $student->cash_unpaid, 0, ',', '.'))
+            ->addColumn('weeks_paid_label', fn (Student $student): string => (int) $student->weeks_paid.' minggu')
+            ->addColumn('infaq_berbagi_label', fn (Student $student): string => 'Rp '.number_format((float) $student->infaq_berbagi, 0, ',', '.'))
+            ->addColumn('infaq_masjid_label', fn (Student $student): string => 'Rp '.number_format((float) $student->infaq_masjid, 0, ',', '.'))
+            ->addColumn('infaq_total_label', fn (Student $student): string => 'Rp '.number_format((float) $student->infaq_berbagi + (float) $student->infaq_masjid, 0, ',', '.'))
+            ->rawColumns(['student_cell'])
+            ->toJson();
     }
 
     /**
