@@ -24,7 +24,7 @@
     ];
 @endphp
 
-<div class="overflow-x-auto">
+<div class="overflow-x-auto overscroll-x-contain">
     <table id="{{ $id }}" data-datatable data-config="{{ json_encode($config) }}"
            {{ $attributes->merge(['class' => 'w-full text-left text-[12px]']) }}>
         <thead>

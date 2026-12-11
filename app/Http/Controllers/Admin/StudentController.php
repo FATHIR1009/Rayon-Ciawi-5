@@ -10,6 +10,7 @@ use App\Models\Position;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\AcademicYear;
+use App\Support\ClassGroup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,26 +30,22 @@ class StudentController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search'));
-        $class = trim((string) $request->query('class'));
         $positionId = $request->integer('position');
 
-        // Ambil daftar kelas unik untuk pilihan filter.
-        $classes = Student::query()
-            ->select('class')
-            ->distinct()
-            ->orderBy('class')
-            ->pluck('class');
+        // Daftar jurusan beserta tingkat untuk dropdown kelas berkelompok.
+        $classGroups = ClassGroup::options();
+        $kelas = $this->selectedClass($request, $classGroups);
 
         return view('admin.students.index', [
-            'classes' => $classes,
+            'classGroups' => $classGroups,
             'positions' => Position::orderBy('name')->get(),
             'search' => $search,
-            'class' => $class,
+            'kelas' => $kelas,
             'positionId' => $positionId,
-            // Filter diteruskan ke endpoint DataTables lewat parameter q/class/position.
+            // Filter diteruskan ke endpoint DataTables lewat parameter q/kelas/position.
             'filters' => [
                 'q' => $search,
-                'class' => $class,
+                'kelas' => $kelas,
                 'position' => $positionId > 0 ? $positionId : null,
             ],
             'stats' => [
@@ -81,7 +78,7 @@ class StudentController extends Controller
     private function filteredQuery(Request $request): Builder
     {
         $search = trim((string) $request->query('q'));
-        $class = trim((string) $request->query('class'));
+        $kelas = trim((string) $request->query('kelas'));
         $positionId = $request->integer('position');
 
         // Muat relasi posisi sekaligus agar tidak query berulang (eager loading).
@@ -94,9 +91,33 @@ class StudentController extends Controller
                         ->orWhere('nis', 'like', "%{$search}%");
                 });
             })
-            ->when($class !== '', fn (Builder $query) => $query->where('class', $class))
+            ->when($kelas !== '', function (Builder $query) use ($kelas): void {
+                ClassGroup::apply($query, $kelas);
+            })
             ->when($positionId > 0, fn (Builder $query) => $query->where('position_id', $positionId))
             ->orderBy('name');
+    }
+
+    /**
+     * Pastikan pilihan kelas hanya berisi jurusan/tingkat yang tersedia.
+     *
+     * @param  array<string, array<int, string>>  $classGroups
+     */
+    private function selectedClass(Request $request, array $classGroups): string
+    {
+        $value = trim((string) $request->query('kelas'));
+
+        if ($value === '') {
+            return '';
+        }
+
+        [$major, $level] = array_pad(explode('|', $value, 2), 2, '');
+
+        if (! isset($classGroups[$major]) || ($level !== '' && ! in_array($level, $classGroups[$major], true))) {
+            return '';
+        }
+
+        return $value;
     }
 
     /**

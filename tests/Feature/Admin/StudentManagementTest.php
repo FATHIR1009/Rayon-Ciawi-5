@@ -20,14 +20,16 @@ class StudentManagementTest extends TestCase
 
     public function test_admin_can_view_student_index(): void
     {
-        Student::factory()->count(2)->create();
+        Student::factory()->create(['class' => 'PPLG XI-4']);
+        Student::factory()->create();
 
         $this->actingAs($this->admin())
             ->get(route('admin.students.index'))
             ->assertOk()
             ->assertSee('Daftar Siswa')
             ->assertSee('id="students-table"', false)
-            ->assertSee('data-datatable', false);
+            ->assertSee('data-datatable', false)
+            ->assertSee('value="PPLG|XI"', false);
     }
 
     public function test_admin_can_create_student_with_automatic_account(): void
@@ -150,11 +152,15 @@ class StudentManagementTest extends TestCase
     {
         $target = Student::factory()->create([
             'name' => 'Ahmad Syarif',
-            'class' => 'XII PPLG 1',
+            'class' => 'PPLG XI-4',
+        ]);
+        Student::factory()->create([
+            'name' => 'Ahmad Fauzi',
+            'class' => 'PPLG X-1',
         ]);
         Student::factory()->create([
             'name' => 'Budi Santoso',
-            'class' => 'XII TJKT 2',
+            'class' => 'TJKT XI-2',
         ]);
 
         $this->actingAs($this->admin())
@@ -163,11 +169,29 @@ class StudentManagementTest extends TestCase
                 'start' => 0,
                 'length' => 10,
                 'q' => 'Ahmad',
-                'class' => 'XII PPLG 1',
+                'kelas' => 'PPLG|XI',
             ]))
             ->assertOk()
             ->assertJsonFragment(['nis' => $target->nis])
+            ->assertJsonMissing(['name' => 'Ahmad Fauzi'])
             ->assertJsonMissing(['name' => 'Budi Santoso']);
+    }
+
+    public function test_student_datatable_class_filter_supports_level_first_format(): void
+    {
+        $target = Student::factory()->create(['class' => 'XII PPLG 1']);
+        $other = Student::factory()->create(['class' => 'XII TJKT 2']);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.students.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'kelas' => 'PPLG|XII',
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['nis' => $target->nis])
+            ->assertJsonMissing(['nis' => $other->nis]);
     }
 
     public function test_non_admin_cannot_fetch_student_datatable(): void

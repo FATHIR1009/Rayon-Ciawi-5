@@ -48,10 +48,14 @@
             <input type="search" name="search" value="{{ $search }}" placeholder="Cari nama atau NIS..."
                    class="h-[38px] rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
 
-            <select name="class" class="h-[38px] rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
+            <select name="kelas" class="h-[38px] rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] text-[#1E2B49] outline-none focus:border-[#E8863A]">
                 <option value="">Semua kelas</option>
-                @foreach ($classes as $classOption)
-                    <option value="{{ $classOption }}" @selected($class === $classOption)>{{ $classOption }}</option>
+                @foreach ($classGroups as $major => $levels)
+                    <optgroup label="{{ $major }}">
+                        @foreach ($levels as $level)
+                            <option value="{{ $major }}|{{ $level }}" @selected($kelas === $major.'|'.$level)>{{ $major }} {{ $level }}</option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
 
@@ -80,7 +84,7 @@
                 ['label' => 'Aksi', 'data' => 'actions', 'orderable' => false, 'className' => 'text-right'],
             ]"
             :page-length="10"
-            class="min-w-[820px]"
+            class="students-data-table min-w-[820px]"
         />
     </div>
 @endsection

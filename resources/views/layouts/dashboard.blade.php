@@ -13,11 +13,38 @@
     <style>
         body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
 
-        /* Selaraskan tampilan DataTables dengan palet aplikasi. */
+        /* Selaraskan DataTables dengan palet dan ritme dashboard. */
         table.dataTable {
             width: 100% !important;
             border-collapse: collapse;
             font-size: 12px;
+        }
+
+        div.dt-container {
+            width: 100%;
+            color: #1E2B49;
+        }
+
+        div.dt-container div.dt-layout-row {
+            align-items: center;
+            margin: 0;
+            padding: 12px 20px;
+        }
+
+        div.dt-container div.dt-layout-row:first-child {
+            border-bottom: 1px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+
+        div.dt-container div.dt-layout-row:last-child {
+            border-top: 1px solid #E2E8F0;
+            background: #FFFFFF;
+        }
+
+        div.dt-container div.dt-layout-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         table.dataTable thead th {
@@ -27,18 +54,23 @@
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.05em;
-            padding: 12px 24px;
+            padding: 12px 18px;
             text-transform: uppercase;
         }
 
         table.dataTable tbody td {
             border-top: 1px solid #E2E8F0;
             color: #1E2B49;
-            padding: 12px 24px;
+            padding: 10px 18px;
+            vertical-align: middle;
         }
 
         table.dataTable tbody tr:hover > * {
             background-color: #F8FAFC;
+        }
+
+        table.dataTable tbody tr:last-child td {
+            border-bottom: 0;
         }
 
         div.dt-container .dt-info,
@@ -48,26 +80,84 @@
             font-size: 11px;
         }
 
+        div.dt-container .dt-length label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        div.dt-container .dt-length select {
+            min-width: 58px;
+            height: 32px;
+            border: 1px solid #D8E0EA;
+            border-radius: 7px;
+            background-color: #FFFFFF;
+            padding: 0 24px 0 9px;
+            color: #304970;
+            font-size: 11px;
+        }
+
         div.dt-container .dt-paging .dt-paging-button {
-            border: 1px solid #E2E8F0;
-            border-radius: 8px;
+            min-width: 32px;
+            height: 32px;
+            border: 1px solid transparent;
+            border-radius: 7px;
             color: #304970;
             font-size: 11px;
             font-weight: 600;
-            margin: 0 2px;
+            margin: 0 1px;
+            padding: 0 9px;
         }
 
+        /* Shorthand `background` dipakai agar gradient gelap bawaan DataTables terhapus. */
         div.dt-container .dt-paging .dt-paging-button.current,
         div.dt-container .dt-paging .dt-paging-button.current:hover {
-            background-color: #304970 !important;
+            background: #304970 !important;
             border-color: #304970 !important;
             color: #FFFFFF !important;
         }
 
-        div.dt-container .dt-paging .dt-paging-button:hover {
-            background-color: #F1F4F8 !important;
+        div.dt-container .dt-paging .dt-paging-button:hover,
+        div.dt-container .dt-paging .dt-paging-button:active {
+            background: #F1F4F8 !important;
             border-color: #304970 !important;
             color: #1E2B49 !important;
+            box-shadow: none !important;
+        }
+
+        table.students-data-table {
+            table-layout: fixed;
+        }
+
+        table.students-data-table thead th:nth-child(1) { width: 40%; }
+        table.students-data-table thead th:nth-child(2) { width: 12%; }
+        table.students-data-table thead th:nth-child(3) { width: 13%; }
+        table.students-data-table thead th:nth-child(4) { width: 17%; }
+        table.students-data-table thead th:nth-child(5) { width: 18%; }
+
+        table.students-data-table tbody td:first-child > div {
+            min-width: 0;
+        }
+
+        table.students-data-table tbody td:last-child {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            div.dt-container div.dt-layout-row {
+                padding: 12px 14px;
+            }
+
+            div.dt-container div.dt-layout-row:last-child {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            div.dt-container div.dt-layout-row:last-child .dt-layout-cell {
+                width: 100%;
+                justify-content: space-between;
+            }
         }
     </style>
 </head>
