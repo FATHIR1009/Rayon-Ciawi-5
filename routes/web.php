@@ -72,9 +72,11 @@ Route::middleware(['auth', 'role:TREASURER'])
         Route::get('/dashboard', [TreasurerDashboardController::class, 'index'])->name('dashboard');
 
         Route::get('/cash-payments', [CashPaymentController::class, 'index'])->name('cash.index');
+        Route::get('/cash-payments/data', [CashPaymentController::class, 'paymentsData'])->name('cash.data.payments');
         Route::post('/cash-payments', [CashPaymentController::class, 'store'])->name('cash.store');
         Route::delete('/cash-payments/{cashPayment}', [CashPaymentController::class, 'destroy'])->name('cash.destroy');
 
+        Route::get('/cash-expenses/data', [CashExpenseController::class, 'expensesData'])->name('cash.data.expenses');
         Route::post('/cash-expenses', [CashExpenseController::class, 'store'])->name('cash-expenses.store');
         Route::delete('/cash-expenses/{cashExpense}', [CashExpenseController::class, 'destroy'])->name('cash-expenses.destroy');
 

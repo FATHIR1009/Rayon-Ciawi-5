@@ -28,6 +28,101 @@ class CashPaymentTest extends TestCase
             ->assertSee('Input Pembayaran Kas');
     }
 
+    public function test_cash_page_renders_payment_datatable(): void
+    {
+        Student::factory()->create();
+
+        $this->actingAs($this->treasurer())
+            ->get(route('treasurer.cash.index'))
+            ->assertOk()
+            ->assertSee('id="cash-payments-table"', false)
+            ->assertSee('data-datatable', false);
+    }
+
+    public function test_treasurer_can_fetch_payment_datatable(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+
+        CashPayment::factory()->create([
+            'student_id' => $student->id,
+            'academic_year' => AcademicYear::current(),
+            'week_number' => 4,
+            'amount' => 5000,
+            'payment_date' => '2026-09-10',
+            'status' => CashPayment::STATUS_PAID,
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.cash.data.payments', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'year' => AcademicYear::current(),
+                'week' => 4,
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'student_name' => 'Ahmad Syarif',
+                'payment_date_label' => '10/09/2026',
+                'amount_label' => 'Rp 5.000',
+            ])
+            ->assertSee('Lunas');
+    }
+
+    public function test_payment_datatable_filters_by_week_and_status(): void
+    {
+        CashPayment::factory()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa Lunas'])->id,
+            'academic_year' => AcademicYear::current(),
+            'week_number' => 3,
+            'status' => CashPayment::STATUS_PAID,
+        ]);
+
+        CashPayment::factory()->unpaid()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa Lain'])->id,
+            'academic_year' => AcademicYear::current(),
+            'week_number' => 5,
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.cash.data.payments', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'year' => AcademicYear::current(),
+                'week' => 3,
+                'status' => CashPayment::STATUS_PAID,
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['student_name' => 'Siswa Lunas'])
+            ->assertJsonMissing(['student_name' => 'Siswa Lain']);
+    }
+
+    public function test_payment_datatable_only_contains_selected_academic_year(): void
+    {
+        CashPayment::factory()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa Tahun Ini'])->id,
+            'academic_year' => AcademicYear::current(),
+        ]);
+
+        CashPayment::factory()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa Tahun Lalu'])->id,
+            'academic_year' => '2025/2026',
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.cash.data.payments', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'year' => AcademicYear::current(),
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['student_name' => 'Siswa Tahun Ini'])
+            ->assertJsonMissing(['student_name' => 'Siswa Tahun Lalu']);
+    }
+
     public function test_treasurer_can_store_payments_for_multiple_students(): void
     {
         $students = Student::factory()->count(3)->create();
@@ -107,6 +202,10 @@ class CashPaymentTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('treasurer.cash.index'))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->getJson(route('treasurer.cash.data.payments', ['draw' => 1, 'start' => 0, 'length' => 10]))
             ->assertForbidden();
     }
 }

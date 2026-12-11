@@ -8,11 +8,14 @@ use App\Models\CashPayment;
 use App\Models\Student;
 use App\Support\AcademicYear;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Mengelola pencatatan dan riwayat pembayaran kas mingguan siswa di halaman bendahara.
@@ -24,14 +27,8 @@ class CashPaymentController extends Controller
      */
     public function index(Request $request): View
     {
-        $academicYear = (string) $request->query('year', AcademicYear::current());
-
-        // Abaikan tahun ajaran yang formatnya tidak dikenal agar rekap tetap valid.
-        if (! preg_match('/^\d{4}\/\d{4}$/', $academicYear)) {
-            $academicYear = AcademicYear::current();
-        }
-
-        $status = (string) $request->query('status', '');
+        $academicYear = $this->resolveAcademicYear($request);
+        $status = $this->resolveStatus($request);
 
         // Cari nomor minggu terakhir yang sudah memiliki catatan pada tahun ajaran ini.
         $latestWeek = (int) CashPayment::query()
@@ -42,17 +39,6 @@ class CashPaymentController extends Controller
         $week = $request->has('week')
             ? (int) $request->query('week')
             : max($latestWeek, 1);
-
-        // Filter riwayat pembayaran berdasarkan tahun ajaran, minggu, dan status.
-        $payments = CashPayment::query()
-            ->with(['student', 'recordedBy'])
-            ->where('academic_year', $academicYear)
-            ->when($week > 0, fn ($query) => $query->where('week_number', $week))
-            ->when($status !== '', fn ($query) => $query->where('status', $status))
-            ->latest('week_number')
-            ->latest('id')
-            ->paginate(15)
-            ->withQueryString();
 
         // Muat data siswa beserta pembayaran kasnya pada minggu terpilih.
         $students = Student::query()
@@ -66,25 +52,73 @@ class CashPaymentController extends Controller
                 $student->current_payment = $student->cashPayments->first();
             });
 
-        // Ambil riwayat pengeluaran kas pada tahun ajaran terpilih untuk ditampilkan di halaman.
-        $expenses = CashExpense::query()
-            ->with('recordedBy')
-            ->where('academic_year', $academicYear)
-            ->latest('expense_date')
-            ->latest('id')
-            ->paginate(10, ['*'], 'expense_page')
-            ->withQueryString();
-
         return view('treasurer.cash.index', [
-            'payments' => $payments,
             'students' => $students,
-            'expenses' => $expenses,
             'monthlyRecap' => $this->monthlyRecap($academicYear),
             'academicYear' => $academicYear,
             'academicYears' => AcademicYear::options(4),
             'week' => $week,
             'status' => $status,
+            // Filter diteruskan ke endpoint DataTables riwayat pembayaran.
+            'filters' => [
+                'year' => $academicYear,
+                'week' => $week,
+                'status' => $status,
+            ],
         ]);
+    }
+
+    /**
+     * Menyediakan riwayat pembayaran kas untuk tabel server-side.
+     */
+    public function paymentsData(Request $request): JsonResponse
+    {
+        $academicYear = $this->resolveAcademicYear($request);
+        $status = $this->resolveStatus($request);
+        $week = max(0, $request->integer('week'));
+
+        $query = CashPayment::query()
+            ->with(['student', 'recordedBy'])
+            ->where('academic_year', $academicYear)
+            ->when($week > 0, fn (Builder $query) => $query->where('week_number', $week))
+            ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
+            ->orderByDesc('week_number')
+            ->orderByDesc('id');
+
+        return DataTables::eloquent($query)
+            ->addColumn('student_name', fn (CashPayment $payment): string => e($payment->student?->name ?? '-'))
+            ->addColumn('payment_date_label', fn (CashPayment $payment): string => $payment->payment_date?->format('d/m/Y') ?? '-')
+            ->addColumn('amount_label', fn (CashPayment $payment): string => 'Rp '.number_format((float) $payment->amount, 0, ',', '.'))
+            ->addColumn('status_badge', fn (CashPayment $payment): string => view('components.status-badge', ['status' => $payment->status])->render())
+            ->addColumn('recorded_by_name', fn (CashPayment $payment): string => e($payment->recordedBy?->username ?? '-'))
+            ->addColumn('actions', fn (CashPayment $payment): string => view('treasurer.cash.partials.payment-actions', ['payment' => $payment])->render())
+            ->rawColumns(['status_badge', 'actions'])
+            ->toJson();
+    }
+
+    /**
+     * Menentukan tahun ajaran dari query string, kembali ke tahun berjalan bila tidak valid.
+     */
+    private function resolveAcademicYear(Request $request): string
+    {
+        $academicYear = (string) $request->query('year', AcademicYear::current());
+
+        // Abaikan tahun ajaran yang formatnya tidak dikenal agar rekap tetap valid.
+        if (! preg_match('/^\d{4}\/\d{4}$/', $academicYear)) {
+            return AcademicYear::current();
+        }
+
+        return $academicYear;
+    }
+
+    /**
+     * Menentukan filter status pembayaran yang dikenal.
+     */
+    private function resolveStatus(Request $request): string
+    {
+        $status = (string) $request->query('status', '');
+
+        return in_array($status, [CashPayment::STATUS_PAID, CashPayment::STATUS_UNPAID], true) ? $status : '';
     }
 
     /**

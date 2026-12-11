@@ -5,15 +5,44 @@ namespace App\Http\Controllers\Treasurer;
 use App\Http\Controllers\Controller;
 use App\Models\CashExpense;
 use App\Support\AcademicYear;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Mengelola pencatatan dan penghapusan pengeluaran kas bendahara.
  */
 class CashExpenseController extends Controller
 {
+    /**
+     * Menyediakan riwayat pengeluaran kas untuk tabel server-side.
+     */
+    public function expensesData(Request $request): JsonResponse
+    {
+        $academicYear = (string) $request->query('year', AcademicYear::current());
+
+        // Abaikan tahun ajaran yang formatnya tidak dikenal agar data tetap valid.
+        if (! preg_match('/^\d{4}\/\d{4}$/', $academicYear)) {
+            $academicYear = AcademicYear::current();
+        }
+
+        $query = CashExpense::query()
+            ->with('recordedBy')
+            ->where('academic_year', $academicYear)
+            ->orderByDesc('expense_date')
+            ->orderByDesc('id');
+
+        return DataTables::eloquent($query)
+            ->addColumn('expense_date_label', fn (CashExpense $expense): string => $expense->expense_date?->format('d/m/Y') ?? '-')
+            ->addColumn('amount_label', fn (CashExpense $expense): string => 'Rp '.number_format((float) $expense->amount, 0, ',', '.'))
+            ->addColumn('recorded_by_name', fn (CashExpense $expense): string => e($expense->recordedBy?->username ?? '-'))
+            ->addColumn('actions', fn (CashExpense $expense): string => view('treasurer.cash.partials.expense-actions', ['expense' => $expense])->render())
+            ->rawColumns(['actions'])
+            ->toJson();
+    }
+
     /**
      * Menyimpan pengeluaran kas baru.
      */

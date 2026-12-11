@@ -221,49 +221,22 @@
             </div>
         </form>
 
-        <div class="overflow-x-auto border-t border-[#E2E8F0]">
-            <table class="w-full min-w-[720px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Tanggal</th>
-                        <th class="px-6 py-3 font-bold">Keterangan</th>
-                        <th class="px-6 py-3 font-bold">Nominal</th>
-                        <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
-                        <th class="px-6 py-3 text-right font-bold">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($expenses as $expense)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3">{{ $expense->expense_date?->format('d/m/Y') }}</td>
-                            <td class="px-6 py-3 font-semibold">{{ $expense->title }}</td>
-                            <td class="px-6 py-3 font-semibold text-[#EF4444]">Rp {{ number_format((float) $expense->amount, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3 text-[#6B7C96]">{{ $expense->recordedBy?->username ?? '-' }}</td>
-                            <td class="px-6 py-3">
-                                <form method="POST" action="{{ route('treasurer.cash-expenses.destroy', $expense) }}" class="flex justify-end"
-                                      data-confirm-form
-                                      data-confirm-title="Hapus pengeluaran kas?"
-                                      data-confirm-message="Pengeluaran &quot;{{ $expense->title }}&quot; akan dihapus permanen."
-                                      data-confirm-label="Ya, Hapus"
-                                      data-confirm-tone="red">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="5" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada pengeluaran kas pada tahun ajaran ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="cash-expenses-table"
+                :url="route('treasurer.cash.data.expenses')"
+                :filters="['year' => $academicYear]"
+                :columns="[
+                    ['label' => 'Tanggal', 'data' => 'expense_date_label', 'orderable' => false],
+                    ['label' => 'Keterangan', 'data' => 'title'],
+                    ['label' => 'Nominal', 'data' => 'amount_label', 'orderable' => false],
+                    ['label' => 'Dicatat Oleh', 'data' => 'recorded_by_name', 'orderable' => false],
+                    ['label' => 'Aksi', 'data' => 'actions', 'orderable' => false, 'className' => 'text-right'],
+                ]"
+                :page-length="10"
+                class="min-w-[720px]"
+            />
         </div>
-
-        @if ($expenses->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $expenses->links() }}</div>
-        @endif
     </div>
 
     <div class="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
@@ -284,59 +257,24 @@
             </form>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Siswa</th>
-                        <th class="px-6 py-3 font-bold">Minggu</th>
-                        <th class="px-6 py-3 font-bold">Tanggal</th>
-                        <th class="px-6 py-3 font-bold">Nominal</th>
-                        <th class="px-6 py-3 font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
-                        <th class="px-6 py-3 text-right font-bold">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($payments as $payment)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3 font-semibold">{{ $payment->student?->name ?? '-' }}</td>
-                            <td class="px-6 py-3">Minggu {{ $payment->week_number }}</td>
-                            <td class="px-6 py-3">{{ $payment->payment_date?->format('d/m/Y') }}</td>
-                            <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3">
-                                @if ($payment->status === \App\Models\CashPayment::STATUS_PAID)
-                                    <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[10px] font-bold text-[#10B981]">LUNAS</span>
-                                @else
-                                    <span class="rounded-md bg-[#EF4444]/10 px-2 py-1 text-[10px] font-bold text-[#EF4444]">BELUM</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-3 text-[#6B7C96]">{{ $payment->recordedBy?->username ?? '-' }}</td>
-                            <td class="px-6 py-3">
-                                <form method="POST" action="{{ route('treasurer.cash.destroy', $payment) }}" class="flex justify-end"
-                                      data-confirm-form
-                                      data-confirm-title="Hapus catatan kas?"
-                                      data-confirm-message="Kas {{ $payment->student?->name ?? 'siswa' }} minggu ke-{{ $payment->week_number }} akan dihapus permanen."
-                                      data-confirm-label="Ya, Hapus"
-                                      data-confirm-tone="red">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="rounded-md border border-[#EF4444]/30 px-3 py-1.5 text-[11px] font-semibold text-[#EF4444] transition hover:bg-[#EF4444] hover:text-white">Hapus</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="7" class="px-6 py-10 text-center text-[12px] text-[#6B7C96]">Belum ada catatan kas pada minggu ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="cash-payments-table"
+                :url="route('treasurer.cash.data.payments')"
+                :filters="$filters"
+                :columns="[
+                    ['label' => 'Siswa', 'data' => 'student_name', 'orderable' => false],
+                    ['label' => 'Minggu', 'data' => 'week_number'],
+                    ['label' => 'Tanggal', 'data' => 'payment_date_label', 'orderable' => false],
+                    ['label' => 'Nominal', 'data' => 'amount_label', 'orderable' => false],
+                    ['label' => 'Status', 'data' => 'status_badge', 'orderable' => false],
+                    ['label' => 'Dicatat Oleh', 'data' => 'recorded_by_name', 'orderable' => false],
+                    ['label' => 'Aksi', 'data' => 'actions', 'orderable' => false, 'className' => 'text-right'],
+                ]"
+                :page-length="15"
+                class="min-w-[760px]"
+            />
         </div>
-
-        @if ($payments->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $payments->links() }}</div>
-        @endif
     </div>
 
     <script>

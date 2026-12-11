@@ -6,6 +6,7 @@ use App\Models\CashExpense;
 use App\Models\CashPayment;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\AcademicYear;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,7 +29,68 @@ class CashExpenseTest extends TestCase
             ->assertOk()
             ->assertSee('Rekap Pemasukan & Pengeluaran')
             ->assertSee('Pengeluaran Kas')
-            ->assertSee('Simpan Pengeluaran');
+            ->assertSee('Simpan Pengeluaran')
+            ->assertSee('id="cash-expenses-table"', false)
+            ->assertSee('data-datatable', false);
+    }
+
+    public function test_treasurer_can_fetch_expense_datatable(): void
+    {
+        CashExpense::factory()->create([
+            'title' => 'Beli sapu',
+            'amount' => 15000,
+            'expense_date' => '2026-09-10',
+            'academic_year' => AcademicYear::current(),
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.cash.data.expenses', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'year' => AcademicYear::current(),
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'title' => 'Beli sapu',
+                'expense_date_label' => '10/09/2026',
+                'amount_label' => 'Rp 15.000',
+            ])
+            ->assertSee('Hapus');
+    }
+
+    public function test_expense_datatable_filters_by_academic_year(): void
+    {
+        CashExpense::factory()->create([
+            'title' => 'Pengeluaran Tahun Ini',
+            'academic_year' => AcademicYear::current(),
+        ]);
+
+        CashExpense::factory()->create([
+            'title' => 'Pengeluaran Tahun Lalu',
+            'academic_year' => '2025/2026',
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.cash.data.expenses', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'year' => AcademicYear::current(),
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['title' => 'Pengeluaran Tahun Ini'])
+            ->assertJsonMissing(['title' => 'Pengeluaran Tahun Lalu']);
+    }
+
+    public function test_non_treasurer_cannot_fetch_expense_datatable(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->getJson(route('treasurer.cash.data.expenses', ['draw' => 1, 'start' => 0, 'length' => 10]))
+            ->assertForbidden();
     }
 
     public function test_treasurer_can_store_expense(): void
