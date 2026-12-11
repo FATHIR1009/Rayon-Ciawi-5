@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\InfaqPayment;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Mengelola pencatatan, verifikasi, dan penghapusan pembayaran infaq siswa.
@@ -22,35 +24,11 @@ class InfaqPaymentController extends Controller
     public function index(Request $request): View
     {
         // Gunakan bulan berjalan sebagai filter default.
-        $month = (string) $request->query('month', now()->format('Y-m'));
-
-        // Pisahkan filter bulan menjadi tahun dan nomor bulan.
-        [$year, $monthNumber] = array_pad(explode('-', $month), 2, null);
-
-        $status = (string) $request->query('status', '');
-
-        // Abaikan nilai status yang tidak dikenal agar filter kembali menampilkan semua status.
-        if (! in_array($status, [InfaqPayment::STATUS_PENDING, InfaqPayment::STATUS_VERIFIED], true)) {
-            $status = '';
-        }
+        $month = $this->resolveMonth($request);
+        $status = $this->resolveStatus($request);
 
         // Terapkan filter tahun dan bulan pada query pembayaran.
-        $period = function (Builder $query) use ($year, $monthNumber): void {
-            if ($year && $monthNumber) {
-                $query->whereYear('payment_date', (int) $year)
-                    ->whereMonth('payment_date', (int) $monthNumber);
-            }
-        };
-
-        // Muat riwayat infaq sesuai periode dan status yang dipilih.
-        $payments = InfaqPayment::query()
-            ->with(['student', 'recordedBy', 'verifiedBy'])
-            ->tap($period)
-            ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
-            ->latest('payment_date')
-            ->latest('id')
-            ->paginate(15)
-            ->withQueryString();
+        $period = fn (Builder $query) => $this->applyMonth($query, $month);
 
         // Hitung total infaq terverifikasi dan jumlah yang masih menunggu verifikasi.
         $totals = [
@@ -69,12 +47,76 @@ class InfaqPaymentController extends Controller
         ];
 
         return view('treasurer.infaq.index', [
-            'payments' => $payments,
             'students' => Student::orderBy('name')->get(),
             'month' => $month,
             'statusFilter' => $status,
             'totals' => $totals,
+            // Filter diteruskan ke endpoint DataTables riwayat infaq.
+            'filters' => [
+                'month' => $month,
+                'status' => $status,
+            ],
         ]);
+    }
+
+    /**
+     * Menyediakan riwayat infaq untuk tabel server-side.
+     */
+    public function data(Request $request): JsonResponse
+    {
+        $month = $this->resolveMonth($request);
+        $status = $this->resolveStatus($request);
+
+        $query = InfaqPayment::query()
+            ->with(['student', 'recordedBy', 'verifiedBy'])
+            ->tap(fn (Builder $query) => $this->applyMonth($query, $month))
+            ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
+            ->latest('payment_date')
+            ->latest('id');
+
+        return DataTables::eloquent($query)
+            ->addColumn('student_name', fn (InfaqPayment $payment): string => e($payment->student?->name ?? '-'))
+            ->addColumn('payment_date_label', fn (InfaqPayment $payment): string => $payment->payment_date?->format('d/m/Y') ?? '-')
+            ->addColumn('amount_berbagi_label', fn (InfaqPayment $payment): string => 'Rp '.number_format((float) $payment->amount_berbagi, 0, ',', '.'))
+            ->addColumn('amount_masjid_label', fn (InfaqPayment $payment): string => 'Rp '.number_format((float) $payment->amount_masjid, 0, ',', '.'))
+            ->addColumn('status_badge', fn (InfaqPayment $payment): string => view('components.status-badge', ['status' => $payment->status])->render())
+            ->addColumn('recorded_by_name', fn (InfaqPayment $payment): string => e($payment->recordedBy?->username ?? '-'))
+            ->addColumn('actions', fn (InfaqPayment $payment): string => view('treasurer.infaq.partials.actions', ['payment' => $payment])->render())
+            ->rawColumns(['status_badge', 'actions'])
+            ->toJson();
+    }
+
+    /**
+     * Menentukan filter bulan (format YYYY-MM) dengan default bulan berjalan.
+     */
+    private function resolveMonth(Request $request): string
+    {
+        return (string) $request->query('month', now()->format('Y-m'));
+    }
+
+    /**
+     * Menentukan filter status infaq yang dikenal.
+     */
+    private function resolveStatus(Request $request): string
+    {
+        $status = (string) $request->query('status', '');
+
+        return in_array($status, [InfaqPayment::STATUS_PENDING, InfaqPayment::STATUS_VERIFIED], true) ? $status : '';
+    }
+
+    /**
+     * Menerapkan filter tahun dan bulan pada query pembayaran.
+     *
+     * @param  Builder<InfaqPayment>  $query
+     */
+    private function applyMonth(Builder $query, string $month): void
+    {
+        [$year, $monthNumber] = array_pad(explode('-', $month), 2, null);
+
+        if ($year && $monthNumber) {
+            $query->whereYear('payment_date', (int) $year)
+                ->whereMonth('payment_date', (int) $monthNumber);
+        }
     }
 
     /**

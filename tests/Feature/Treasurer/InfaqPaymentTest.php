@@ -24,7 +24,39 @@ class InfaqPaymentTest extends TestCase
         $this->actingAs($this->treasurer())
             ->get(route('treasurer.infaq.index'))
             ->assertOk()
-            ->assertSee('Riwayat Infaq');
+            ->assertSee('Riwayat Infaq')
+            ->assertSee('id="infaq-payments-table"', false)
+            ->assertSee('data-datatable', false);
+    }
+
+    public function test_treasurer_can_fetch_infaq_datatable(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+
+        InfaqPayment::factory()->create([
+            'student_id' => $student->id,
+            'amount_berbagi' => 2000,
+            'amount_masjid' => 3000,
+            'payment_date' => '2026-09-10',
+            'status' => InfaqPayment::STATUS_VERIFIED,
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.infaq.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'month' => '2026-09',
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'student_name' => 'Ahmad Syarif',
+                'payment_date_label' => '10/09/2026',
+                'amount_berbagi_label' => 'Rp 2.000',
+                'amount_masjid_label' => 'Rp 3.000',
+            ])
+            ->assertSee('Terverifikasi');
     }
 
     public function test_treasurer_can_store_infaq(): void
@@ -67,17 +99,63 @@ class InfaqPaymentTest extends TestCase
         $this->assertNotNull($infaq->fresh()->verified_at);
     }
 
-    public function test_infaq_page_shows_pending_reports_and_approve_button(): void
+    public function test_infaq_datatable_shows_pending_reports_and_approve_button(): void
     {
         InfaqPayment::factory()->pending()->create([
-            'payment_date' => now()->toDateString(),
+            'student_id' => Student::factory()->create(['name' => 'Siswa Menunggu'])->id,
+            'payment_date' => '2026-09-10',
         ]);
 
         $this->actingAs($this->treasurer())
-            ->get(route('treasurer.infaq.index'))
+            ->getJson(route('treasurer.infaq.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'month' => '2026-09',
+                'status' => InfaqPayment::STATUS_PENDING,
+            ]))
             ->assertOk()
-            ->assertSee('MENUNGGU')
+            ->assertJsonFragment([
+                'student_name' => 'Siswa Menunggu',
+                'status' => InfaqPayment::STATUS_PENDING,
+            ])
+            ->assertSee('Pending')
             ->assertSee('Setujui');
+    }
+
+    public function test_infaq_datatable_filters_by_month_and_status(): void
+    {
+        InfaqPayment::factory()->pending()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa September'])->id,
+            'payment_date' => '2026-09-10',
+        ]);
+
+        InfaqPayment::factory()->create([
+            'student_id' => Student::factory()->create(['name' => 'Siswa Agustus'])->id,
+            'payment_date' => '2026-08-10',
+            'status' => InfaqPayment::STATUS_VERIFIED,
+        ]);
+
+        $this->actingAs($this->treasurer())
+            ->getJson(route('treasurer.infaq.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'month' => '2026-09',
+                'status' => InfaqPayment::STATUS_PENDING,
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['student_name' => 'Siswa September'])
+            ->assertJsonMissing(['student_name' => 'Siswa Agustus']);
+    }
+
+    public function test_non_treasurer_cannot_fetch_infaq_datatable(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->getJson(route('treasurer.infaq.data', ['draw' => 1, 'start' => 0, 'length' => 10]))
+            ->assertForbidden();
     }
 
     public function test_treasurer_cannot_store_duplicate_infaq_for_the_same_date(): void

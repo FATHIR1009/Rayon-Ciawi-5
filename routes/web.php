@@ -81,6 +81,7 @@ Route::middleware(['auth', 'role:TREASURER'])
         Route::delete('/cash-expenses/{cashExpense}', [CashExpenseController::class, 'destroy'])->name('cash-expenses.destroy');
 
         Route::get('/infaq-payments', [InfaqPaymentController::class, 'index'])->name('infaq.index');
+        Route::get('/infaq-payments/data', [InfaqPaymentController::class, 'data'])->name('infaq.data');
         Route::post('/infaq-payments', [InfaqPaymentController::class, 'store'])->name('infaq.store');
         Route::patch('/infaq-payments/{infaqPayment}/verify', [InfaqPaymentController::class, 'verify'])->name('infaq.verify');
         Route::delete('/infaq-payments/{infaqPayment}', [InfaqPaymentController::class, 'destroy'])->name('infaq.destroy');
