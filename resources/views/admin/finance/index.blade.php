@@ -5,6 +5,32 @@
 @section('subheading', 'Pantau data kas dan infaq (hanya lihat)')
 
 @section('content')
+    @php
+        // Kolom rekap mengikuti jenis laporan yang dipilih.
+        $recapColumns = [
+            ['label' => 'NIS', 'data' => 'nis'],
+            ['label' => 'Nama', 'data' => 'name'],
+            ['label' => 'Kelas', 'data' => 'class'],
+            ['label' => 'Jabatan', 'data' => 'position_name', 'orderable' => false],
+        ];
+
+        if ($filters['type'] !== 'infaq') {
+            $recapColumns = array_merge($recapColumns, [
+                ['label' => 'Kas Lunas', 'data' => 'cash_paid_label', 'orderable' => false],
+                ['label' => 'Tunggakan', 'data' => 'cash_unpaid_label', 'orderable' => false],
+                ['label' => 'Minggu Lunas', 'data' => 'weeks_paid_label', 'orderable' => false],
+            ]);
+        }
+
+        if ($filters['type'] !== 'kas') {
+            $recapColumns = array_merge($recapColumns, [
+                ['label' => 'Infaq Berbagi', 'data' => 'infaq_berbagi_label', 'orderable' => false],
+                ['label' => 'Infaq Masjid', 'data' => 'infaq_masjid_label', 'orderable' => false],
+                ['label' => 'Total Infaq', 'data' => 'infaq_total_label', 'orderable' => false],
+            ]);
+        }
+    @endphp
+
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         @include('layouts.partials.stat-card', [
             'label' => 'Kas Masuk',
@@ -75,62 +101,20 @@
                 <p class="mt-0.5 text-[11px] text-[#6B7C96]">Akumulasi kas dan infaq pada periode terpilih</p>
             </div>
             <span class="rounded-md bg-[#EF4444]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[#EF4444]">
-                {{ $recap->getCollection()->filter(fn ($student) => (float) $student->cash_unpaid > 0)->count() }} siswa menunggak
+                {{ $unpaidStudents }} siswa menunggak
             </span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">NIS</th>
-                        <th class="px-6 py-3 font-bold">Nama</th>
-                        <th class="px-6 py-3 font-bold">Kelas</th>
-                        <th class="px-6 py-3 font-bold">Jabatan</th>
-                        @if ($filters['type'] !== 'infaq')
-                            <th class="px-6 py-3 font-bold">Kas Lunas</th>
-                            <th class="px-6 py-3 font-bold">Tunggakan</th>
-                            <th class="px-6 py-3 font-bold">Minggu Lunas</th>
-                        @endif
-                        @if ($filters['type'] !== 'kas')
-                            <th class="px-6 py-3 font-bold">Infaq Berbagi</th>
-                            <th class="px-6 py-3 font-bold">Infaq Masjid</th>
-                            <th class="px-6 py-3 font-bold">Total Infaq</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($recap as $student)
-                        <tr class="border-t border-[#E2E8F0] {{ (float) $student->cash_unpaid > 0 ? 'bg-[#EF4444]/5' : '' }} text-[#1E2B49]">
-                            <td class="px-6 py-3 font-medium">{{ $student->nis }}</td>
-                            <td class="px-6 py-3 font-semibold">{{ $student->name }}</td>
-                            <td class="px-6 py-3">{{ $student->class }}</td>
-                            <td class="px-6 py-3">{{ $student->position?->name ?? '-' }}</td>
-                            @if ($filters['type'] !== 'infaq')
-                                <td class="px-6 py-3">Rp {{ number_format((float) $student->cash_paid, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3 font-semibold {{ (float) $student->cash_unpaid > 0 ? 'text-[#EF4444]' : 'text-[#6B7C96]' }}">
-                                    Rp {{ number_format((float) $student->cash_unpaid, 0, ',', '.') }}
-                                </td>
-                                <td class="px-6 py-3">{{ (int) $student->weeks_paid }} minggu</td>
-                            @endif
-                            @if ($filters['type'] !== 'kas')
-                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_berbagi, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3">Rp {{ number_format((float) $student->infaq_masjid, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $student->infaq_berbagi + (float) $student->infaq_masjid, 0, ',', '.') }}</td>
-                            @endif
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="10" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada data siswa pada periode ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="admin-finance-recap-table"
+                :url="route('admin.finance.data.recap')"
+                :filters="$filters"
+                :columns="$recapColumns"
+                :page-length="10"
+                class="min-w-[820px]"
+            />
         </div>
-
-        @if ($recap->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $recap->links() }}</div>
-        @endif
     </div>
 
     {{-- Kas --}}
@@ -144,49 +128,23 @@
             <span class="rounded-md bg-[#304970]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[#304970]">Hanya Lihat</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Siswa</th>
-                        <th class="px-6 py-3 font-bold">Minggu</th>
-                        <th class="px-6 py-3 font-bold">Tanggal</th>
-                        <th class="px-6 py-3 font-bold">Jumlah</th>
-                        <th class="px-6 py-3 font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($cashPayments as $payment)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3">
-                                <p class="font-semibold">{{ $payment->student?->name ?? '-' }}</p>
-                                <p class="text-[10px] text-[#6B7C96]">{{ $payment->student?->nis ?? '-' }}</p>
-                            </td>
-                            <td class="px-6 py-3">Minggu {{ $payment->week_number }}</td>
-                            <td class="px-6 py-3">{{ $payment->payment_date?->format('d/m/Y') }}</td>
-                            <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3">
-                                @if ($payment->status === 'PAID')
-                                    <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[10px] font-bold text-[#10B981]">LUNAS</span>
-                                @else
-                                    <span class="rounded-md bg-[#EF4444]/10 px-2 py-1 text-[10px] font-bold text-[#EF4444]">BELUM</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-3 text-[#6B7C96]">{{ $payment->recordedBy?->username ?? '-' }}</td>
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="6" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada transaksi kas pada periode ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="admin-finance-cash-table"
+                :url="route('admin.finance.data.cash')"
+                :filters="$filters"
+                :columns="[
+                    ['label' => 'Siswa', 'data' => 'student_cell', 'orderable' => false],
+                    ['label' => 'Minggu', 'data' => 'week_label', 'orderable' => false],
+                    ['label' => 'Tanggal', 'data' => 'payment_date_label', 'orderable' => false],
+                    ['label' => 'Jumlah', 'data' => 'amount_label', 'orderable' => false],
+                    ['label' => 'Status', 'data' => 'status_badge', 'orderable' => false],
+                    ['label' => 'Dicatat Oleh', 'data' => 'recorded_by_name', 'orderable' => false],
+                ]"
+                :page-length="10"
+                class="min-w-[760px]"
+            />
         </div>
-
-        @if ($cashPayments->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $cashPayments->links() }}</div>
-        @endif
     </div>
     @endif
 
@@ -201,51 +159,24 @@
             <span class="rounded-md bg-[#304970]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[#304970]">Hanya Lihat</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-[12px]">
-                <thead>
-                    <tr class="bg-[#F1F4F8] text-[10px] uppercase tracking-wide text-[#6B7C96]">
-                        <th class="px-6 py-3 font-bold">Siswa</th>
-                        <th class="px-6 py-3 font-bold">Tanggal</th>
-                        <th class="px-6 py-3 font-bold">Pagi Berbagi</th>
-                        <th class="px-6 py-3 font-bold">Infaq Masjid</th>
-                        <th class="px-6 py-3 font-bold">Total</th>
-                        <th class="px-6 py-3 font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold">Dicatat Oleh</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($infaqPayments as $payment)
-                        <tr class="border-t border-[#E2E8F0] text-[#1E2B49]">
-                            <td class="px-6 py-3">
-                                <p class="font-semibold">{{ $payment->student?->name ?? '-' }}</p>
-                                <p class="text-[10px] text-[#6B7C96]">{{ $payment->student?->nis ?? '-' }}</p>
-                            </td>
-                            <td class="px-6 py-3">{{ $payment->payment_date?->format('d/m/Y') }}</td>
-                            <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_berbagi, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3">Rp {{ number_format((float) $payment->amount_masjid, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3 font-semibold">Rp {{ number_format((float) $payment->amount_berbagi + (float) $payment->amount_masjid, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3">
-                                @if ($payment->isVerified())
-                                    <span class="rounded-md bg-[#10B981]/10 px-2 py-1 text-[10px] font-bold text-[#10B981]">TERVERIFIKASI</span>
-                                @else
-                                    <span class="rounded-md bg-[#E8863A]/10 px-2 py-1 text-[10px] font-bold text-[#E8863A]">MENUNGGU</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-3 text-[#6B7C96]">{{ $payment->recordedBy?->username ?? '-' }}</td>
-                        </tr>
-                    @empty
-                        <tr class="border-t border-[#E2E8F0]">
-                            <td colspan="7" class="px-6 py-8 text-center text-[#6B7C96]">Belum ada transaksi infaq pada periode ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="border-t border-[#E2E8F0]">
+            <x-data-table
+                id="admin-finance-infaq-table"
+                :url="route('admin.finance.data.infaq')"
+                :filters="$filters"
+                :columns="[
+                    ['label' => 'Siswa', 'data' => 'student_cell', 'orderable' => false],
+                    ['label' => 'Tanggal', 'data' => 'payment_date_label', 'orderable' => false],
+                    ['label' => 'Pagi Berbagi', 'data' => 'amount_berbagi_label', 'orderable' => false],
+                    ['label' => 'Infaq Masjid', 'data' => 'amount_masjid_label', 'orderable' => false],
+                    ['label' => 'Total', 'data' => 'amount_total_label', 'orderable' => false],
+                    ['label' => 'Status', 'data' => 'status_badge', 'orderable' => false],
+                    ['label' => 'Dicatat Oleh', 'data' => 'recorded_by_name', 'orderable' => false],
+                ]"
+                :page-length="10"
+                class="min-w-[760px]"
+            />
         </div>
-
-        @if ($infaqPayments->hasPages())
-            <div class="border-t border-[#E2E8F0] px-6 py-4">{{ $infaqPayments->links() }}</div>
-        @endif
     </div>
     @endif
 @endsection

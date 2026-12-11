@@ -62,6 +62,9 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::get('/picket-reports', [PicketHistoryController::class, 'index'])->name('picket-reports.index');
 
         Route::get('/finance', [AdminFinanceController::class, 'index'])->name('finance.index');
+        Route::get('/finance/recap/data', [AdminFinanceController::class, 'recapData'])->name('finance.data.recap');
+        Route::get('/finance/cash/data', [AdminFinanceController::class, 'cashData'])->name('finance.data.cash');
+        Route::get('/finance/infaq/data', [AdminFinanceController::class, 'infaqData'])->name('finance.data.infaq');
         Route::get('/finance/export-pdf', [AdminFinanceController::class, 'exportPdf'])->name('finance.export-pdf');
     });
 

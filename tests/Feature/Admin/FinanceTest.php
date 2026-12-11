@@ -21,30 +21,18 @@ class FinanceTest extends TestCase
 
     public function test_admin_can_view_finance_read_only_page(): void
     {
-        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
-
-        CashPayment::factory()->create([
-            'student_id' => $student->id,
-            'payment_date' => now()->toDateString(),
-            'amount' => 5000,
-        ]);
-
-        InfaqPayment::factory()->create([
-            'student_id' => $student->id,
-            'payment_date' => now()->toDateString(),
-            'amount_berbagi' => 2000,
-            'amount_masjid' => 1000,
-        ]);
-
         $this->actingAs($this->admin())
             ->get(route('admin.finance.index'))
             ->assertOk()
             ->assertSee('Keuangan Rayon')
             ->assertSee('Riwayat Kas Mingguan')
             ->assertSee('Riwayat Infaq Jumat')
-            ->assertSee('Ahmad Syarif')
             ->assertSee('Hanya Lihat')
-            ->assertSee('Ekspor PDF');
+            ->assertSee('Ekspor PDF')
+            ->assertSee('id="admin-finance-recap-table"', false)
+            ->assertSee('id="admin-finance-cash-table"', false)
+            ->assertSee('id="admin-finance-infaq-table"', false)
+            ->assertSee('data-datatable', false);
     }
 
     public function test_admin_finance_totals_exclude_pending_infaq(): void
@@ -84,6 +72,17 @@ class FinanceTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_non_admin_cannot_fetch_finance_datatables(): void
+    {
+        $treasurer = User::factory()->create(['role' => User::ROLE_TREASURER]);
+
+        foreach (['admin.finance.data.recap', 'admin.finance.data.cash', 'admin.finance.data.infaq'] as $route) {
+            $this->actingAs($treasurer)
+                ->getJson(route($route, ['draw' => 1, 'start' => 0, 'length' => 10]))
+                ->assertForbidden();
+        }
+    }
+
     public function test_admin_finance_page_shows_student_recap(): void
     {
         $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
@@ -98,9 +97,93 @@ class FinanceTest extends TestCase
             ->get(route('admin.finance.index'))
             ->assertOk()
             ->assertSee('Rekap Tunggakan per Siswa')
-            ->assertSee('Ahmad Syarif')
-            ->assertSee('Rp 7.500')
             ->assertSee('1 siswa menunggak');
+    }
+
+    public function test_admin_can_fetch_recap_datatable(): void
+    {
+        $student = Student::factory()->create([
+            'name' => 'Ahmad Syarif',
+            'nis' => '12209001',
+            'class' => 'X RPL 1',
+        ]);
+
+        CashPayment::factory()->unpaid()->create([
+            'student_id' => $student->id,
+            'payment_date' => now()->toDateString(),
+            'amount' => 7500,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.finance.data.recap', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'nis' => '12209001',
+                'name' => 'Ahmad Syarif',
+            ])
+            ->assertSee('Rp 7.500');
+    }
+
+    public function test_admin_can_fetch_cash_datatable(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+
+        CashPayment::factory()->create([
+            'student_id' => $student->id,
+            'payment_date' => now()->toDateString(),
+            'amount' => 5000,
+            'week_number' => 4,
+            'status' => CashPayment::STATUS_PAID,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.finance.data.cash', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'week_label' => 'Minggu 4',
+                'amount_label' => 'Rp 5.000',
+            ])
+            ->assertSee('Ahmad Syarif')
+            ->assertSee('Lunas');
+    }
+
+    public function test_admin_can_fetch_infaq_datatable(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ahmad Syarif']);
+
+        InfaqPayment::factory()->create([
+            'student_id' => $student->id,
+            'payment_date' => now()->toDateString(),
+            'amount_berbagi' => 2000,
+            'amount_masjid' => 1000,
+            'status' => InfaqPayment::STATUS_VERIFIED,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.finance.data.infaq', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+            ]))
+            ->assertOk()
+            ->assertJsonStructure(['draw', 'recordsTotal', 'recordsFiltered', 'data'])
+            ->assertJsonFragment([
+                'amount_berbagi_label' => 'Rp 2.000',
+                'amount_masjid_label' => 'Rp 1.000',
+                'amount_total_label' => 'Rp 3.000',
+            ])
+            ->assertSee('Ahmad Syarif')
+            ->assertSee('Terverifikasi');
     }
 
     public function test_admin_finance_recap_respects_class_filter(): void
@@ -109,7 +192,12 @@ class FinanceTest extends TestCase
         Student::factory()->create(['name' => 'Budi Santoso', 'class' => 'X RPL 2']);
 
         $this->actingAs($this->admin())
-            ->get(route('admin.finance.index', ['class' => 'X RPL 1']))
+            ->getJson(route('admin.finance.data.recap', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'class' => 'X RPL 1',
+            ]))
             ->assertOk()
             ->assertSee('Ahmad Syarif')
             ->assertDontSee('Budi Santoso');
